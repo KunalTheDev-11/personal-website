@@ -37,6 +37,9 @@
         ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
 
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
         /* Shoulder-surfing Blur Mode */
         .blur-mode-active .sensitive-text {
             filter: blur(7px);
@@ -90,7 +93,7 @@
             <!-- Loading State -->
             <div id="lock-loading" class="py-8 flex flex-col items-center justify-center gap-3">
                 <div class="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"></div>
-                <p class="text-sm text-slate-400 font-mono" id="lock-loading-text">Authenticating session...</p>
+                <p class="text-sm text-slate-400 font-mono text-center" id="lock-loading-text">Authenticating session...</p>
             </div>
 
             <!-- CREATE NEW VAULT FORM -->
@@ -121,7 +124,7 @@
                 </div>
 
                 <button type="submit" id="create-vault-btn"
-                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2">
+                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium text-sm shadow-lg shadow-emerald-900/30 transition flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     Initialize Encrypted Vault
                 </button>
@@ -151,7 +154,7 @@
                     Decrypt & Unlock Vault
                 </button>
 
-                <div class="pt-2 flex items-center justify-between text-xs">
+                <div class="pt-1 flex items-center justify-between text-xs">
                     <button type="button" id="show-recovery-btn" class="text-slate-400 hover:text-emerald-400 transition">
                         Forgot passphrase? Use Recovery Key
                     </button>
@@ -167,7 +170,7 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1.5">Emergency Recovery Key</label>
                     <input type="text" id="recovery-key-input" required autocomplete="off"
-                        placeholder="XXXX-XXXX-XXXX-XXXX-..."
+                        placeholder="XXXXXXXX-XXXXXXXX-..."
                         class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-900 border border-slate-700/80 text-white placeholder-slate-500 text-xs font-mono uppercase focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
                 </div>
 
@@ -181,7 +184,7 @@
                 <div id="recovery-error-box" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 font-mono"></div>
 
                 <button type="submit" id="recovery-submit-btn"
-                    class="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-sm transition">
+                    class="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-medium text-sm transition">
                     Recover Vault & Reset Passphrase
                 </button>
 
@@ -190,8 +193,47 @@
                 </button>
             </form>
 
+            <!-- OPTIONAL EMAIL/PASSWORD CLOUD SIGN-IN FORM (FOR CROSS-DEVICE SYNC) -->
+            <form id="email-signin-form" class="hidden space-y-4">
+                <div class="p-3 rounded-xl bg-obsidian-900 border border-slate-700/80 text-xs text-slate-300 leading-relaxed">
+                    <strong class="text-emerald-400">Cross-Device Cloud Sign-In:</strong> Sign in with a linked Email & Password account to access your encrypted vault from any browser or device.
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Email Address</label>
+                    <input type="email" id="signin-email" required autocomplete="email"
+                        placeholder="you@example.com"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-900 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Firebase Account Password</label>
+                    <input type="password" id="signin-password" required autocomplete="current-password"
+                        placeholder="Cloud account password"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-900 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+                </div>
+
+                <div id="email-signin-error-box" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 font-mono"></div>
+
+                <button type="submit" id="email-signin-btn"
+                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium text-sm transition">
+                    Sign In to Cloud Account
+                </button>
+
+                <button type="button" id="back-from-email-btn" class="w-full py-2 text-xs text-slate-400 hover:text-white transition">
+                    &larr; Back to Vault
+                </button>
+            </form>
+
+            <!-- Cross-device Sync Switcher -->
+            <div id="cloud-sync-footer" class="hidden mt-4 pt-3 border-t border-slate-800/60 text-center">
+                <button type="button" id="email-signin-toggle-btn" class="text-xs text-slate-400 hover:text-emerald-400 transition font-mono">
+                    Already linked an email on another device? Sign in &rarr;
+                </button>
+            </div>
+
             <!-- Cryptographic Footer Specs -->
-            <div class="mt-6 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono text-slate-500">
+            <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono text-slate-500">
                 <span class="px-2 py-0.5 rounded bg-obsidian-900 border border-slate-800">AES-256-GCM</span>
                 <span class="px-2 py-0.5 rounded bg-obsidian-900 border border-slate-800">PBKDF2-SHA512 600K</span>
                 <span class="px-2 py-0.5 rounded bg-obsidian-900 border border-slate-800">HKDF-SHA512</span>
@@ -217,9 +259,7 @@
                 Because Aegis Vault is strictly <strong>Zero-Knowledge</strong>, nobody—not even Firebase—can reset your passphrase. If you forget it, this Recovery Key is the only way to decrypt your journal. Store it offline in a password manager or printed in a safe place.
             </p>
 
-            <div class="p-4 rounded-xl bg-obsidian-950 border border-slate-700 font-mono text-sm text-emerald-300 break-all tracking-wider text-center select-all mb-4" id="generated-recovery-key">
-                <!-- Populated dynamically -->
-            </div>
+            <div class="p-4 rounded-xl bg-obsidian-950 border border-slate-700 font-mono text-sm text-emerald-300 break-all tracking-wider text-center select-all mb-4" id="generated-recovery-key"></div>
 
             <div class="grid grid-cols-2 gap-3 mb-5">
                 <button type="button" id="copy-recovery-key-btn" class="py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-xs font-medium text-white transition flex items-center justify-center gap-2">
@@ -240,7 +280,7 @@
 
     <!-- ==================== MAIN APPLICATION SHELL ==================== -->
     <div id="app-shell" class="hidden flex-1 flex flex-col h-full w-full overflow-hidden">
-        
+
         <!-- Top Security Header Bar -->
         <header class="h-14 shrink-0 bg-obsidian-900 border-b border-slate-800/80 px-3 sm:px-5 flex items-center justify-between gap-2 z-20">
             <div class="flex items-center gap-3 min-w-0">
@@ -293,7 +333,7 @@
 
         <!-- Workspace Body -->
         <div class="flex-1 flex overflow-hidden relative">
-            
+
             <!-- Left Sidebar (Entries & Search) -->
             <aside id="sidebar" class="fixed md:static inset-y-0 left-0 top-14 md:top-0 z-30 w-72 sm:w-80 bg-obsidian-900 border-r border-slate-800/80 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
                 <!-- New Entry + Search -->
@@ -310,15 +350,11 @@
                     </div>
 
                     <!-- Tag Filter Pills -->
-                    <div id="tag-filter-container" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                        <!-- Populated dynamically -->
-                    </div>
+                    <div id="tag-filter-container" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
                 </div>
 
                 <!-- Entry List -->
-                <div id="entry-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-                    <!-- Populated dynamically -->
-                </div>
+                <div id="entry-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
 
                 <!-- Sidebar Footer: Zero-Knowledge Status -->
                 <div class="p-3 border-t border-slate-800/80 bg-obsidian-950/60 text-[11px] font-mono text-slate-500 flex items-center justify-between">
@@ -335,7 +371,7 @@
 
             <!-- Main Editor Area -->
             <main class="flex-1 flex flex-col bg-obsidian-950 overflow-hidden relative">
-                
+
                 <!-- Empty State (when no entry is selected) -->
                 <div id="editor-empty-state" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
                     <div class="w-16 h-16 rounded-2xl bg-obsidian-900 border border-slate-800 flex items-center justify-center mb-4">
@@ -497,8 +533,36 @@
                     </div>
                 </div>
 
+                <!-- Cross-Device Cloud Sync (Link Email/Password) -->
+                <div id="link-account-section" class="space-y-3 pt-2 border-t border-slate-800">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400">Cross-Device Cloud Sync (Optional)</h4>
+                    <form id="link-account-form" class="space-y-3">
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Currently using an anonymous browser session. Link an Email & Password (requires Email/Password enabled in Firebase Auth) to open this same encrypted vault on other devices.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="email" id="link-email-input" required placeholder="Email for cloud sync"
+                                class="px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <input type="password" id="link-password-input" required minlength="6" placeholder="Cloud password (min 6 chars)"
+                                class="px-3.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <button type="submit" id="link-account-btn" class="px-4 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-emerald-400 text-xs font-medium transition">
+                            Link Email & Password to This Vault
+                        </button>
+                    </form>
+                    <div id="linked-account-info" class="hidden flex items-center justify-between p-3.5 rounded-xl bg-obsidian-900 border border-emerald-500/30">
+                        <div class="text-xs">
+                            <span class="text-emerald-400 font-mono">Cross-Device Sync Active:</span>
+                            <span id="linked-email-display" class="text-white ml-1">—</span>
+                        </div>
+                        <button type="button" id="signout-account-btn" class="px-3 py-1.5 rounded-lg bg-obsidian-950 hover:bg-red-500/20 border border-slate-700 hover:border-red-500/40 text-xs text-slate-300 hover:text-red-300 transition">
+                            Sign Out
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Zero-Loss Encrypted Backups -->
-                <div class="space-y-3">
+                <div class="space-y-3 pt-2 border-t border-slate-800">
                     <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400">Zero-Loss Encrypted Backups</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button id="export-vault-btn" class="py-2.5 px-4 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-xs font-medium text-emerald-400 transition flex items-center justify-center gap-2">
@@ -530,7 +594,7 @@
         </div>
     </div>
 
-    <!-- ==================== CONFIRM DELETE MODAL (NO window.confirm) ==================== -->
+    <!-- ==================== CONFIRM DELETE MODAL ==================== -->
     <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm glass-panel border border-red-500/40 rounded-2xl p-6 shadow-2xl">
             <h3 class="text-base font-bold text-white mb-2">Delete Encrypted Entry?</h3>
@@ -545,26 +609,41 @@
     <!-- ==================== APPLICATION LOGIC (FIREBASE + WEB CRYPTO) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            signInWithEmailAndPassword,
+            EmailAuthProvider,
+            linkWithCredential,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            deleteDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ============================================================================
         // 1. FIREBASE CONFIGURATION & INITIALIZATION
-        //    For GitHub Pages deployment, replace the fallback config below with
-        //    your own Firebase project's web config object.
         // ============================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'aegis-vault-default';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
-    ? JSON.parse(__firebase_config)
-    : {
-        apiKey: "AIzaSyDPtMOaa3ui43nXHSTujaiIrVzyLHVsB4g",
-        authDomain: "website-f091e.firebaseapp.com",
-        projectId: "website-f091e",
-        storageBucket: "website-f091e.firebasestorage.app",
-        messagingSenderId: "976444034440",
-        appId: "1:976444034440:web:41e81d67269e3ef688fe3d",
-        measurementId: "G-12908RYFXS"
-    };
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyDPtMOaa3ui43nXHSTujaiIrVzyLHVsB4g",
+                authDomain: "website-f091e.firebaseapp.com",
+                projectId: "website-f091e",
+                storageBucket: "website-f091e.firebasestorage.app",
+                messagingSenderId: "976444034440",
+                appId: "1:976444034440:web:41e81d67269e3ef688fe3d",
+                measurementId: "G-12908RYFXS"
+            };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -589,14 +668,21 @@
         function bufToB64(buffer) {
             const bytes = new Uint8Array(buffer);
             let binary = '';
-            for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
             return btoa(binary);
         }
 
         function b64ToBuf(b64) {
+            if (typeof b64 !== 'string' || b64.length === 0) {
+                throw new Error("Invalid or empty base64 payload.");
+            }
             const binary = atob(b64);
             const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
             return bytes;
         }
 
@@ -607,15 +693,16 @@
 
         function hexGroupsToBytes(str) {
             const clean = str.replace(/[^0-9A-Fa-f]/g, '');
-            if (clean.length !== 64) throw new Error("Recovery key must be 64 hex characters (256-bit).");
+            if (clean.length !== 64) {
+                throw new Error("Recovery key must be 64 hex characters (256-bit).");
+            }
             const bytes = new Uint8Array(32);
-            for (let i = 0; i < 32; i++) bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+            for (let i = 0; i < 32; i++) {
+                bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+            }
             return bytes;
         }
 
-        /**
-         * Derive KEK (AES-256-GCM) and HMAC-SHA512 Verification Key from Passphrase + PIN
-         */
         async function deriveVaultKeys(passphrase, pin, saltBytes) {
             const combined = enc.encode(`${passphrase}::${pin || ''}`);
             const baseKey = await crypto.subtle.importKey("raw", combined, "PBKDF2", false, ["deriveBits"]);
@@ -647,9 +734,6 @@
             return { kek, hmacKey };
         }
 
-        /**
-         * Derive Recovery KEK from 256-bit Recovery Key
-         */
         async function deriveRecoveryKek(recoveryBytes, saltBytes) {
             const hkdfKey = await crypto.subtle.importKey("raw", recoveryBytes, "HKDF", false, ["deriveKey"]);
             return crypto.subtle.deriveKey(
@@ -661,11 +745,8 @@
             );
         }
 
-        /**
-         * Derive unique per-entry AES-256-GCM key via HKDF-SHA512(VMK, entrySalt)
-         */
-        async function deriveEntryKey(vmkBytes, entrySaltBytes) {
-            const hkdfKey = await crypto.subtle.importKey("raw", vmkBytes, "HKDF", false, ["deriveKey"]);
+        async function deriveEntryKey(vmkBytesArg, entrySaltBytes) {
+            const hkdfKey = await crypto.subtle.importKey("raw", vmkBytesArg, "HKDF", false, ["deriveKey"]);
             return crypto.subtle.deriveKey(
                 { name: "HKDF", hash: "SHA-512", salt: entrySaltBytes, info: enc.encode("aegis-entry-v1") },
                 hkdfKey,
@@ -675,35 +756,32 @@
             );
         }
 
-        /**
-         * Pad plaintext to a multiple of 2048 bytes with random bytes to obfuscate entry size
-         */
         function padPlaintext(plainBytes) {
             const headerLen = 4;
             const totalMin = headerLen + plainBytes.length;
             const paddedLen = Math.ceil(totalMin / CRYPTO_PARAMS.PAD_BLOCK_SIZE) * CRYPTO_PARAMS.PAD_BLOCK_SIZE;
             const padded = new Uint8Array(paddedLen);
-            // Fill with cryptographically random bytes first
             crypto.getRandomValues(padded);
-            // Write exact plaintext length in first 4 bytes (Big-Endian)
             new DataView(padded.buffer).setUint32(0, plainBytes.length, false);
-            // Copy actual plaintext immediately after length header
             padded.set(plainBytes, headerLen);
             return padded;
         }
 
         function unpadPlaintext(paddedBytes) {
+            if (!paddedBytes || paddedBytes.byteLength < 4) {
+                throw new Error("Corrupted padded payload.");
+            }
             const plainLen = new DataView(paddedBytes.buffer, paddedBytes.byteOffset, 4).getUint32(0, false);
+            if (plainLen > paddedBytes.byteLength - 4) {
+                throw new Error("Invalid plaintext length header.");
+            }
             return paddedBytes.slice(4, 4 + plainLen);
         }
 
-        /**
-         * Encrypt a journal entry object into a Zero-Knowledge Firestore payload
-         */
-        async function encryptEntry(vmkBytes, entryObj) {
+        async function encryptEntry(vmkBytesArg, entryObj) {
             const entrySalt = crypto.getRandomValues(new Uint8Array(32));
             const iv = crypto.getRandomValues(new Uint8Array(12));
-            const entryKey = await deriveEntryKey(vmkBytes, entrySalt);
+            const entryKey = await deriveEntryKey(vmkBytesArg, entrySalt);
 
             const plainBytes = enc.encode(JSON.stringify(entryObj));
             const paddedBytes = padPlaintext(plainBytes);
@@ -720,14 +798,14 @@
             };
         }
 
-        /**
-         * Decrypt a Firestore ciphertext payload back into a journal entry object
-         */
-        async function decryptEntry(vmkBytes, payload) {
+        async function decryptEntry(vmkBytesArg, payload) {
+            if (!payload || !payload.entrySalt || !payload.iv || !payload.ciphertext) {
+                throw new Error("Missing required ciphertext fields.");
+            }
             const entrySalt = b64ToBuf(payload.entrySalt);
             const iv = b64ToBuf(payload.iv);
             const cipherBytes = b64ToBuf(payload.ciphertext);
-            const entryKey = await deriveEntryKey(vmkBytes, entrySalt);
+            const entryKey = await deriveEntryKey(vmkBytesArg, entrySalt);
 
             const paddedBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, entryKey, cipherBytes);
             const plainBytes = unpadPlaintext(new Uint8Array(paddedBuf));
@@ -738,18 +816,19 @@
         // 3. APPLICATION STATE (STRICTLY IN-MEMORY RAM)
         // ============================================================================
         let currentUser = null;
-        let vaultMeta = null;          // Encrypted vault metadata from Firestore
-        let vmkBytes = null;           // 32-byte Vault Master Key (RAM ONLY - zeroed on lock)
-        let decryptedEntries = [];     // Array of { id, data: {...}, raw: {...} }
+        let vaultMeta = null;
+        let vmkBytes = null;
+        let decryptedEntries = [];
         let activeEntryId = null;
         let activeTagFilter = null;
         let unsubscribeEntries = null;
         let saveDebounceTimer = null;
+        let hasPendingSave = false;
 
         // Active Defense State
         let failedAttempts = 0;
         let lockoutUntil = 0;
-        let autoLockSeconds = 300;     // Default 5 minutes
+        let autoLockSeconds = 300;
         let remainingLockSeconds = 300;
         let autoLockInterval = null;
         let lockOnTabSwitch = false;
@@ -787,7 +866,15 @@
             );
         }
 
-        function copyTextFallback(text) {
+        async function copyText(text) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return;
+                }
+            } catch (_) {
+                // Fall through to legacy textarea fallback
+            }
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
@@ -796,6 +883,18 @@
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
+        }
+
+        function updateAccountLinkUI() {
+            if (!currentUser) return;
+            if (currentUser.isAnonymous || !currentUser.email) {
+                $('link-account-form').classList.remove('hidden');
+                $('linked-account-info').classList.add('hidden');
+            } else {
+                $('link-account-form').classList.add('hidden');
+                $('linked-account-info').classList.remove('hidden');
+                $('linked-email-display').textContent = currentUser.email;
+            }
         }
 
         // ============================================================================
@@ -813,6 +912,7 @@
                 $('auth-status-dot').className = 'w-2 h-2 rounded-full bg-red-500';
                 $('auth-status-text').textContent = 'Firebase Auth Failed (Check Config)';
                 $('lock-loading-text').textContent = err.message;
+                $('cloud-sync-footer').classList.remove('hidden');
             }
         }
 
@@ -821,8 +921,10 @@
             currentUser = user;
             $('settings-uid-display').textContent = user.uid;
             $('auth-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-            $('auth-status-text').textContent = `Firebase Connected • UID: ${user.uid.slice(0, 8)}...`;
-
+            $('auth-status-text').textContent = user.email
+                ? `Cloud Sync • ${user.email}`
+                : `Firebase Connected • UID: ${user.uid.slice(0, 8)}...`;
+            updateAccountLinkUI();
             await checkVaultExistence();
         });
 
@@ -831,13 +933,17 @@
             $('lock-loading').classList.remove('hidden');
             $('create-vault-form').classList.add('hidden');
             $('unlock-vault-form').classList.add('hidden');
+            $('recovery-unlock-form').classList.add('hidden');
+            $('email-signin-form').classList.add('hidden');
+            $('cloud-sync-footer').classList.add('hidden');
 
             try {
-                // STRICT PATH RULE 1: /artifacts/{appId}/users/{userId}/aegis_vault/metadata
                 const metaRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_vault', 'metadata');
                 const snap = await getDoc(metaRef);
 
                 $('lock-loading').classList.add('hidden');
+                $('cloud-sync-footer').classList.remove('hidden');
+
                 if (snap.exists()) {
                     vaultMeta = snap.data();
                     $('unlock-vault-form').classList.remove('hidden');
@@ -857,6 +963,85 @@
                 $('lock-loading-text').textContent = "Error loading vault metadata: " + err.message;
             }
         }
+
+        // Cross-Device Email Sign-In Form Toggle
+        $('email-signin-toggle-btn').addEventListener('click', () => {
+            $('create-vault-form').classList.add('hidden');
+            $('unlock-vault-form').classList.add('hidden');
+            $('recovery-unlock-form').classList.add('hidden');
+            $('cloud-sync-footer').classList.add('hidden');
+            $('email-signin-error-box').classList.add('hidden');
+            $('email-signin-form').classList.remove('hidden');
+            $('signin-email').focus();
+        });
+
+        $('back-from-email-btn').addEventListener('click', () => {
+            $('email-signin-form').classList.add('hidden');
+            $('cloud-sync-footer').classList.remove('hidden');
+            if (vaultMeta) {
+                $('unlock-vault-form').classList.remove('hidden');
+            } else {
+                $('create-vault-form').classList.remove('hidden');
+            }
+        });
+
+        $('email-signin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = $('signin-email').value.trim();
+            const password = $('signin-password').value;
+            const errBox = $('email-signin-error-box');
+            const btn = $('email-signin-btn');
+
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+            errBox.classList.add('hidden');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                $('signin-email').value = '';
+                $('signin-password').value = '';
+                showToast("Signed in to Cloud Account.", "success");
+            } catch (err) {
+                errBox.textContent = err.message;
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sign In to Cloud Account";
+            }
+        });
+
+        // Link Anonymous Vault to Email & Password
+        $('link-account-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const email = $('link-email-input').value.trim();
+            const password = $('link-password-input').value;
+            const btn = $('link-account-btn');
+
+            btn.disabled = true;
+            btn.textContent = "Linking account...";
+
+            try {
+                const credential = EmailAuthProvider.credential(email, password);
+                await linkWithCredential(currentUser, credential);
+                $('link-email-input').value = '';
+                $('link-password-input').value = '';
+                updateAccountLinkUI();
+                $('auth-status-text').textContent = `Cloud Sync • ${email}`;
+                showToast("Email linked! You can now sign in from any device.", "success");
+            } catch (err) {
+                showToast("Linking failed: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Link Email & Password to This Vault";
+            }
+        });
+
+        $('signout-account-btn').addEventListener('click', async () => {
+            panicLock("Signed out & RAM wiped.");
+            await signOut(auth);
+            await initAuth();
+        });
 
         // ============================================================================
         // 6. VAULT CREATION, UNLOCKING & RECOVERY
@@ -887,7 +1072,6 @@
                 const wrappedVmk = await crypto.subtle.encrypt({ name: "AES-GCM", iv: vmkIv }, kek, vmk);
                 const verifierSig = await crypto.subtle.sign("HMAC", hmacKey, enc.encode(CRYPTO_PARAMS.VERIFIER_CONSTANT));
 
-                // Generate Emergency Recovery Key & wrap backup VMK
                 const recoveryBytes = crypto.getRandomValues(new Uint8Array(32));
                 const recoveryIv = crypto.getRandomValues(new Uint8Array(12));
                 const recoveryKek = await deriveRecoveryKek(recoveryBytes, salt);
@@ -912,27 +1096,24 @@
                 vaultMeta = newMeta;
                 vmkBytes = vmk;
 
-                // Clear form inputs
                 $('create-passphrase').value = '';
                 $('create-passphrase-confirm').value = '';
                 $('create-pin').value = '';
 
-                // Show Emergency Recovery Kit Modal
                 const formattedRecovery = bytesToHexGroups(recoveryBytes);
                 $('generated-recovery-key').textContent = formattedRecovery;
                 $('recovery-kit-modal').classList.remove('hidden');
-
             } catch (err) {
                 console.error(err);
                 showToast("Vault creation failed: " + err.message, "error");
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Initialize Encrypted Vault";
+                btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Initialize Encrypted Vault`;
             }
         });
 
-        $('copy-recovery-key-btn').addEventListener('click', () => {
-            copyTextFallback($('generated-recovery-key').textContent.trim());
+        $('copy-recovery-key-btn').addEventListener('click', async () => {
+            await copyText($('generated-recovery-key').textContent.trim());
             showToast("Recovery Key copied to clipboard.", "success");
         });
 
@@ -1049,7 +1230,6 @@
 
                 const recoveredVmk = new Uint8Array(unwrappedBuf);
 
-                // Re-wrap VMK with new passphrase
                 const newVmkIv = crypto.getRandomValues(new Uint8Array(12));
                 const { kek, hmacKey } = await deriveVaultKeys(newPass, '', salt);
                 const newWrappedVmk = await crypto.subtle.encrypt({ name: "AES-GCM", iv: newVmkIv }, kek, recoveredVmk);
@@ -1098,28 +1278,34 @@
             if (unsubscribeEntries) unsubscribeEntries();
 
             setSyncStatus('working', 'Decrypting Vault...');
-            // STRICT PATH RULE 1 & RULE 2 (simple collection query, sort in RAM)
             const entriesCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries');
 
             unsubscribeEntries = onSnapshot(entriesCol, async (snapshot) => {
                 if (!vmkBytes) return;
                 const loaded = [];
+                let skippedCorrupt = 0;
+
                 for (const docSnap of snapshot.docs) {
                     const raw = docSnap.data();
                     try {
                         const data = await decryptEntry(vmkBytes, raw);
                         loaded.push({ id: docSnap.id, data, raw });
                     } catch (e) {
-                        console.warn(`Failed to decrypt entry ${docSnap.id}`, e);
+                        skippedCorrupt++;
+                        console.warn(`Skipped unreadable entry ${docSnap.id}:`, e.message);
                     }
                 }
-                // Sort newest updated first in RAM
+
                 loaded.sort((a, b) => (b.data.updatedAt || 0) - (a.data.updatedAt || 0));
                 decryptedEntries = loaded;
 
                 renderTagFilters();
                 renderEntryList();
                 setSyncStatus('synced', 'Encrypted & Synced');
+
+                if (skippedCorrupt > 0) {
+                    showToast(`${skippedCorrupt} entry could not be decrypted (key mismatch or malformed data).`, "warn");
+                }
             }, (err) => {
                 console.error("Firestore snapshot error:", err);
                 setSyncStatus('error', 'Sync Error');
@@ -1199,7 +1385,17 @@
             return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
         }
 
-        function selectEntry(id) {
+        async function flushPendingSave() {
+            if (hasPendingSave && activeEntryId) {
+                clearTimeout(saveDebounceTimer);
+                await saveActiveEntry();
+            }
+        }
+
+        async function selectEntry(id) {
+            if (activeEntryId && activeEntryId !== id) {
+                await flushPendingSave();
+            }
             activeEntryId = id;
             const entry = decryptedEntries.find(e => e.id === id);
             if (!entry) return;
@@ -1225,6 +1421,8 @@
 
         async function createNewEntry() {
             if (!currentUser || !vmkBytes) return;
+            await flushPendingSave();
+
             const opaqueId = crypto.randomUUID().replace(/-/g, '');
             const now = Date.now();
             const newEntryObj = {
@@ -1237,33 +1435,42 @@
                 updatedAt: now
             };
 
-            setSyncStatus('working', 'Encrypting...');
-            const payload = await encryptEntry(vmkBytes, newEntryObj);
-            const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', opaqueId);
-            await setDoc(docRef, payload);
+            try {
+                setSyncStatus('working', 'Encrypting...');
+                const payload = await encryptEntry(vmkBytes, newEntryObj);
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', opaqueId);
+                await setDoc(docRef, payload);
 
-            activeEntryId = opaqueId;
-            // Optimistically open editor
-            decryptedEntries.unshift({ id: opaqueId, data: newEntryObj, raw: payload });
-            selectEntry(opaqueId);
-            $('editor-title').focus();
-            setSyncStatus('synced', 'Encrypted & Synced');
+                if (!decryptedEntries.some(e => e.id === opaqueId)) {
+                    decryptedEntries.unshift({ id: opaqueId, data: newEntryObj, raw: payload });
+                }
+                await selectEntry(opaqueId);
+                $('editor-title').focus();
+                setSyncStatus('synced', 'Encrypted & Synced');
+            } catch (err) {
+                console.error("Create entry failed:", err);
+                setSyncStatus('error', 'Create Failed');
+                showToast("Failed to create entry: " + err.message, "error");
+            }
         }
 
         function scheduleAutoSave() {
             updateWordCount();
+            hasPendingSave = true;
             setSyncStatus('working', 'Encrypting...');
             clearTimeout(saveDebounceTimer);
-            saveDebounceTimer = setTimeout(saveActiveEntry, 700);
+            saveDebounceTimer = setTimeout(saveActiveEntry, 600);
         }
 
         async function saveActiveEntry() {
             if (!activeEntryId || !currentUser || !vmkBytes) return;
-            const existing = decryptedEntries.find(e => e.id === activeEntryId);
+            hasPendingSave = false;
+            const entryIdToSave = activeEntryId;
+            const existing = decryptedEntries.find(e => e.id === entryIdToSave);
             const tags = $('editor-tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
 
             const updatedObj = {
-                id: activeEntryId,
+                id: entryIdToSave,
                 title: $('editor-title').value,
                 body: $('editor-body').value,
                 tags,
@@ -1274,9 +1481,11 @@
 
             try {
                 const payload = await encryptEntry(vmkBytes, updatedObj);
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', activeEntryId);
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', entryIdToSave);
                 await setDoc(docRef, payload);
-                $('editor-timestamp').textContent = new Date(updatedObj.updatedAt).toLocaleString();
+                if (activeEntryId === entryIdToSave) {
+                    $('editor-timestamp').textContent = new Date(updatedObj.updatedAt).toLocaleString();
+                }
                 setSyncStatus('synced', 'Encrypted & Synced');
             } catch (err) {
                 console.error("Save failed:", err);
@@ -1303,6 +1512,8 @@
         $('confirm-delete-btn').addEventListener('click', async () => {
             if (!activeEntryId || !currentUser) return;
             const idToDelete = activeEntryId;
+            clearTimeout(saveDebounceTimer);
+            hasPendingSave = false;
             $('confirm-delete-modal').classList.add('hidden');
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', idToDelete));
@@ -1318,7 +1529,8 @@
         // ============================================================================
         // 8. ZERO-KNOWLEDGE PROOF INSPECTOR
         // ============================================================================
-        $('inspect-ciphertext-btn').addEventListener('click', () => {
+        $('inspect-ciphertext-btn').addEventListener('click', async () => {
+            await flushPendingSave();
             const entry = decryptedEntries.find(e => e.id === activeEntryId);
             if (!entry) return;
 
@@ -1338,20 +1550,18 @@
         // 9. ACTIVE DEFENSE: PANIC LOCK, AUTO-LOCK, TAB-SWITCH LOCK, BLUR MODE
         // ============================================================================
         function panicLock(reason = "Vault locked & RAM wiped.") {
-            // 1. Overwrite VMK in RAM with zeros
             if (vmkBytes) {
                 vmkBytes.fill(0);
                 vmkBytes = null;
             }
-            // 2. Stop Firestore listener
             if (unsubscribeEntries) {
                 unsubscribeEntries();
                 unsubscribeEntries = null;
             }
             clearTimeout(saveDebounceTimer);
+            hasPendingSave = false;
             clearInterval(autoLockInterval);
 
-            // 3. Wipe all decrypted state and DOM text
             decryptedEntries = [];
             activeEntryId = null;
             $('editor-title').value = '';
@@ -1362,7 +1572,6 @@
             $('editor-container').classList.add('hidden');
             $('editor-empty-state').classList.remove('hidden');
 
-            // 4. Close all modals & return to lock screen
             $('inspector-modal').classList.add('hidden');
             $('settings-modal').classList.add('hidden');
             $('confirm-delete-modal').classList.add('hidden');
@@ -1372,6 +1581,8 @@
             if (vaultMeta) {
                 $('unlock-vault-form').classList.remove('hidden');
                 $('recovery-unlock-form').classList.add('hidden');
+                $('email-signin-form').classList.add('hidden');
+                $('cloud-sync-footer').classList.remove('hidden');
                 $('unlock-passphrase').focus();
             }
             showToast(reason, "warn");
@@ -1379,7 +1590,6 @@
 
         $('panic-lock-btn').addEventListener('click', () => panicLock("Panic Lock triggered. RAM wiped."));
 
-        // Shift + Escape shortcut for Instant Panic Lock
         window.addEventListener('keydown', (e) => {
             if (e.shiftKey && e.key === 'Escape' && vmkBytes) {
                 e.preventDefault();
@@ -1387,7 +1597,6 @@
             }
         });
 
-        // Auto-lock countdown
         function resetInactivityTimer() {
             if (!vmkBytes || autoLockSeconds === 0) return;
             remainingLockSeconds = autoLockSeconds;
@@ -1422,14 +1631,12 @@
             window.addEventListener(evt, resetInactivityTimer, { passive: true });
         });
 
-        // Lock on Tab Switch
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden' && lockOnTabSwitch && vmkBytes) {
                 panicLock("Auto-locked on tab switch.");
             }
         });
 
-        // Blur Mode (Shoulder-Surfing Protection)
         $('blur-mode-btn').addEventListener('click', () => {
             blurModeEnabled = !blurModeEnabled;
             document.body.classList.toggle('blur-mode-active', blurModeEnabled);
@@ -1441,7 +1648,10 @@
         // ============================================================================
         // 10. SECURITY SETTINGS, ENCRYPTED EXPORT/IMPORT & PASSPHRASE ROTATION
         // ============================================================================
-        $('open-settings-btn').addEventListener('click', () => $('settings-modal').classList.remove('hidden'));
+        $('open-settings-btn').addEventListener('click', () => {
+            updateAccountLinkUI();
+            $('settings-modal').classList.remove('hidden');
+        });
         $('close-settings-btn').addEventListener('click', () => $('settings-modal').classList.add('hidden'));
 
         $('setting-autolock-select').addEventListener('change', (e) => {
@@ -1454,8 +1664,9 @@
         });
 
         // Export Encrypted Vault (.aegis.json) — Contains ZERO plaintext
-        $('export-vault-btn').addEventListener('click', () => {
+        $('export-vault-btn').addEventListener('click', async () => {
             if (!vaultMeta) return;
+            await flushPendingSave();
             const exportBundle = {
                 format: "aegis-vault-encrypted-backup-v1",
                 exportedAt: new Date().toISOString(),
@@ -1472,25 +1683,37 @@
             showToast("Encrypted vault backup exported.", "success");
         });
 
-        // Import Encrypted Backup
+        // Import Encrypted Backup (Safe merge: skips overwriting existing entries)
         $('import-vault-input').addEventListener('change', async (e) => {
             const file = e.target.files[0];
-            if (!file || !currentUser) return;
+            if (!file || !currentUser || !vaultMeta) return;
             try {
                 const text = await file.text();
                 const bundle = JSON.parse(text);
                 if (bundle.format !== "aegis-vault-encrypted-backup-v1" || !Array.isArray(bundle.entries)) {
                     throw new Error("Invalid Aegis Vault backup file.");
                 }
+                if (bundle.vaultMeta?.salt && bundle.vaultMeta.salt !== vaultMeta.salt) {
+                    throw new Error("This backup belongs to a different vault Master Key and cannot be decrypted here.");
+                }
+
+                const existingIds = new Set(decryptedEntries.map(entry => entry.id));
                 let importedCount = 0;
+                let skippedCount = 0;
+
                 for (const item of bundle.entries) {
-                    if (item.id && item.payload && item.payload.ciphertext) {
+                    const p = item?.payload;
+                    if (item?.id && p?.ciphertext && p?.iv && p?.entrySalt) {
+                        if (existingIds.has(item.id)) {
+                            skippedCount++;
+                            continue;
+                        }
                         const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'aegis_entries', item.id);
-                        await setDoc(docRef, item.payload);
+                        await setDoc(docRef, p);
                         importedCount++;
                     }
                 }
-                showToast(`Imported ${importedCount} encrypted entries.`, "success");
+                showToast(`Imported ${importedCount} entries (${skippedCount} existing skipped).`, "success");
             } catch (err) {
                 showToast("Import failed: " + err.message, "error");
             } finally {
