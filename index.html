@@ -555,18 +555,16 @@
         // ============================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'aegis-vault-default';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
-            ? JSON.parse(__firebase_config)
-            : {
-                // Replace with your Firebase Web Config when hosting on GitHub Pages
-                const firebaseConfig = {
-                    apiKey: "AIzaSyDPtMOaa3ui43nXHSTujaiIrVzyLHVsB4g",
-                    authDomain: "website-f091e.firebaseapp.com",
-                    projectId: "website-f091e",
-                    storageBucket: "website-f091e.firebasestorage.app",
-                    messagingSenderId: "976444034440",
-                    appId: "1:976444034440:web:41e81d67269e3ef688fe3d",
-                    measurementId: "G-12908RYFXS"
-            };
+    ? JSON.parse(__firebase_config)
+    : {
+        apiKey: "AIzaSyDPtMOaa3ui43nXHSTujaiIrVzyLHVsB4g",
+        authDomain: "website-f091e.firebaseapp.com",
+        projectId: "website-f091e",
+        storageBucket: "website-f091e.firebasestorage.app",
+        messagingSenderId: "976444034440",
+        appId: "1:976444034440:web:41e81d67269e3ef688fe3d",
+        measurementId: "G-12908RYFXS"
+    };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
