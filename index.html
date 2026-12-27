@@ -558,12 +558,14 @@
             ? JSON.parse(__firebase_config)
             : {
                 // Replace with your Firebase Web Config when hosting on GitHub Pages
-                apiKey: "YOUR_API_KEY",
-                authDomain: "YOUR_PROJECT.firebaseapp.com",
-                projectId: "YOUR_PROJECT_ID",
-                storageBucket: "YOUR_PROJECT.appspot.com",
-                messagingSenderId: "YOUR_SENDER_ID",
-                appId: "YOUR_APP_ID"
+                const firebaseConfig = {
+                    apiKey: "AIzaSyDPtMOaa3ui43nXHSTujaiIrVzyLHVsB4g",
+                    authDomain: "website-f091e.firebaseapp.com",
+                    projectId: "website-f091e",
+                    storageBucket: "website-f091e.firebasestorage.app",
+                    messagingSenderId: "976444034440",
+                    appId: "1:976444034440:web:41e81d67269e3ef688fe3d",
+                    measurementId: "G-12908RYFXS"
             };
 
         const app = initializeApp(firebaseConfig);
