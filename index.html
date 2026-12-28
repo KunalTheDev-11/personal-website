@@ -386,9 +386,135 @@
             filter: invert(0.92) hue-rotate(180deg);
             opacity: 0.88;
         }
+
+        /* Screen Shield: Anti-Copy & Drag-Out Protection */
+        .anti-copy-active #editor-preview,
+        .anti-copy-active #attachments-gallery-wrap,
+        .anti-copy-active #voice-notes-wrap,
+        #share-reader-content {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        .anti-copy-active img,
+        #share-reader-content img {
+            -webkit-user-drag: none;
+            user-drag: none;
+        }
+
+        /* Screen Shield Blur Curtain */
+        #screen-shield-curtain {
+            background: rgba(5, 7, 10, 0.94);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+        }
+
+        /* Deterrent Watermark Overlay */
+        #watermark-overlay {
+            pointer-events: none;
+            background-repeat: repeat;
+            opacity: 0.065;
+        }
+
+        /* Print / Save-as-PDF Blocking */
+        #print-block-notice { display: none; }
+        body.block-print-active #print-block-notice { display: none; }
+        @media print {
+            body.block-print-active > *:not(#print-block-notice) {
+                display: none !important;
+                visibility: hidden !important;
+            }
+            body.block-print-active #print-block-notice {
+                display: flex !important;
+                position: fixed !important;
+                inset: 0 !important;
+                background: #05070a !important;
+                color: #e2e8f0 !important;
+                align-items: center !important;
+                justify-content: center !important;
+                font-family: ui-monospace, monospace !important;
+                font-size: 16px !important;
+                text-align: center !important;
+                padding: 40px !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-obsidian-950 text-slate-200 font-sans antialiased overflow-hidden h-[100dvh] w-screen flex flex-col">
+<body class="bg-obsidian-950 text-slate-200 font-sans antialiased overflow-hidden h-[100dvh] w-screen flex flex-col block-print-active">
+
+    <!-- ==================== PRINT BLOCK NOTICE ==================== -->
+    <div id="print-block-notice">Protected by Aegis Vault — Printing and PDF export are disabled.</div>
+
+    <!-- ==================== CONFIDENTIAL WATERMARK OVERLAY ==================== -->
+    <div id="watermark-overlay" class="hidden fixed inset-0 z-[108] pointer-events-none"></div>
+
+    <!-- ==================== SCREEN SHIELD PRIVACY CURTAIN ==================== -->
+    <div id="screen-shield-curtain" class="hidden fixed inset-0 z-[130] flex flex-col items-center justify-center p-6 text-center select-none">
+        <div class="w-16 h-16 rounded-2xl bg-accent-soft border border-accent-border flex items-center justify-center mb-4">
+            <svg class="w-8 h-8 text-accent-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        </div>
+        <h2 class="text-lg font-bold text-white tracking-tight">Screen Shield Active</h2>
+        <p id="screen-shield-reason" class="text-xs font-mono text-slate-400 mt-1.5 max-w-sm">Content hidden while window is unfocused or capture hotkey was detected.</p>
+        <button id="screen-shield-resume-btn" type="button" class="mt-5 px-4 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-xs font-mono text-accent-text transition">Click to Resume</button>
+    </div>
+
+    <!-- ==================== VIEW-ONCE ENCRYPTED SHARE READER ==================== -->
+    <div id="share-reader-screen" class="hidden fixed inset-0 z-[105] bg-obsidian-950 crypto-grid-bg overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-2xl mx-auto my-auto pt-[6vh] pb-12 space-y-5">
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center">
+                        <svg class="w-5 h-5 text-accent-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-white leading-tight">Aegis Vault — View-Once Note</h1>
+                        <p class="text-[10px] font-mono text-accent-text uppercase tracking-wider">End-to-End Encrypted • Burn After Reading</p>
+                    </div>
+                </div>
+                <button id="share-reader-exit-btn" type="button" class="px-3 py-1.5 rounded-lg bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-xs font-mono text-slate-300 transition">Open Vault</button>
+            </div>
+
+            <!-- Gate Card (defeats chat link-preview bots!) -->
+            <div id="share-reader-gate" class="glass-panel border border-slate-700/80 rounded-2xl p-6 sm:p-8 space-y-4">
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 leading-relaxed">
+                    <strong>One-Time Self-Destructing Link:</strong> Clicking below decrypts this note locally in your browser using the key in the URL fragment (which Firebase never sees) and <strong>permanently deletes</strong> the encrypted copy from the server immediately after successful decryption.
+                </div>
+                <p id="share-gate-meta" class="text-xs font-mono text-slate-400">Checking share status...</p>
+                <div id="share-gate-pass-wrap" class="hidden space-y-1.5">
+                    <label for="share-gate-passcode" class="block text-xs font-medium text-slate-300">Share Passcode (Required by Sender)</label>
+                    <input type="password" id="share-gate-passcode" autocomplete="off" placeholder="Enter sender's passcode"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:border-accent transition">
+                </div>
+                <p id="share-gate-error" class="hidden text-xs font-mono text-red-300 p-3 rounded-xl bg-red-500/10 border border-red-500/30"></p>
+                <button id="share-reveal-btn" type="button" disabled class="btn-accent-solid w-full py-3 px-4 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm transition">
+                    Reveal &amp; Permanently Destroy
+                </button>
+            </div>
+
+            <!-- Burned / Decrypted Content Card -->
+            <div id="share-reader-content" class="hidden glass-panel border border-accent-border rounded-2xl p-6 sm:p-8 space-y-4 relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                    <span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/40 text-[10px] font-mono text-red-300">SERVER COPY DESTROYED • RAM ONLY</span>
+                    <button id="share-wipe-close-btn" type="button" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">Close &amp; Wipe RAM</button>
+                </div>
+                <h2 id="share-view-title" class="text-2xl font-bold text-white tracking-tight"></h2>
+                <div id="share-view-meta" class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-slate-400"></div>
+                <div id="share-view-media" class="space-y-3"></div>
+                <div id="share-view-body" class="md-preview text-sm leading-relaxed"></div>
+                <p class="pt-3 border-t border-slate-800/80 text-[10px] font-mono text-slate-500">Screen Shield, print blocking, and anti-copy protections are active for this view-once note. Closing or refreshing permanently clears it.</p>
+            </div>
+
+            <!-- Error / Already Destroyed State -->
+            <div id="share-reader-gone" class="hidden glass-panel border border-slate-800 rounded-2xl p-8 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 mx-auto flex items-center justify-center text-slate-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h2 class="text-base font-bold text-white">Link Expired or Already Viewed</h2>
+                <p id="share-gone-reason" class="text-xs text-slate-400 max-w-sm mx-auto">This view-once encrypted note has already been burned, revoked by the sender, or expired.</p>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
     <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -1084,6 +1210,9 @@ Accept: application/json</pre>
                                     <button id="duplicate-entry-btn" title="Duplicate Entry" aria-label="Duplicate Entry" class="hidden sm:flex p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-white transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     </button>
+                                    <button id="share-entry-btn" title="Share Single Entry (Zero-Knowledge View-Once Link)" aria-label="Share Entry View-Once" class="p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-accent-text transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                                    </button>
                                     <button id="copy-md-btn" title="Copy Entry as Markdown (auto-clear supported)" aria-label="Copy Markdown" class="hidden sm:flex p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-white transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                                     </button>
@@ -1585,6 +1714,55 @@ Accept: application/json</pre>
                                     <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
                                 </label>
                             </div>
+
+                            <div class="pt-2 border-t border-slate-800/70 space-y-2.5">
+                                <p class="text-[10px] font-mono uppercase tracking-wider text-accent-text">Screen Shield &amp; Capture Defense</p>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">Best-effort browser protection against snipping tools, tab previews, printing, and drag-out copying. (Note: no browser can block external phone cameras or hardware capture.)</p>
+
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-obsidian-950 border border-slate-800/80">
+                                    <div>
+                                        <p class="text-sm font-medium text-white">Screen Shield Curtain</p>
+                                        <p class="text-xs text-slate-400">Obscures vault on focus loss, Alt-Tab, Win+Shift+S, or PrintScreen (also wipes clipboard)</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="setting-screen-shield" checked class="sr-only peer">
+                                        <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-obsidian-950 border border-slate-800/80">
+                                    <div>
+                                        <p class="text-sm font-medium text-white">Block Printing &amp; Save-as-PDF</p>
+                                        <p class="text-xs text-slate-400">Intercepts Ctrl/Cmd+P and blanks printed pages</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="setting-block-print" checked class="sr-only peer">
+                                        <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-obsidian-950 border border-slate-800/80">
+                                    <div>
+                                        <p class="text-sm font-medium text-white">Confidential Watermark Overlay</p>
+                                        <p class="text-xs text-slate-400">Faint repeating timestamped overlay as a camera-photo deterrent</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="setting-watermark" class="sr-only peer">
+                                        <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-obsidian-950 border border-slate-800/80">
+                                    <div>
+                                        <p class="text-sm font-medium text-white">Anti-Copy &amp; Right-Click Guard</p>
+                                        <p class="text-xs text-slate-400">Disables context menu, text selection &amp; image drag-out in Preview/Media</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="setting-anti-copy" class="sr-only peer">
+                                        <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                                    </label>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Cross-Device Cloud Sync -->
@@ -1990,6 +2168,79 @@ Accept: application/json</pre>
         </div>
     </div>
 
+    <!-- ==================== SHARE SINGLE ENTRY (VIEW-ONCE) MODAL ==================== -->
+    <div id="share-entry-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title" class="hidden fixed inset-0 z-[86] bg-black/82 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto glass-panel border border-accent-border rounded-2xl p-6 space-y-4 animate-modal-in">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h3 id="share-modal-title" class="text-base font-bold text-white">Share View-Once Encrypted Link</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">E2EE single-entry share — key stays ONLY in the URL <span class="font-mono text-accent-text">#fragment</span>.</p>
+                </div>
+                <button type="button" id="close-share-modal-btn" aria-label="Close Share Modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">&times;</button>
+            </div>
+
+            <form id="share-entry-form" class="space-y-3.5">
+                <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                    Sharing: <strong id="share-target-title" class="text-white">—</strong>
+                    <span class="block text-[10px] font-mono text-slate-500 mt-1">Revision history &amp; entry lock PIN hashes are automatically stripped. Server ciphertext burns permanently after the first successful view.</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="share-expiry-select" class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Auto-Expire After</label>
+                        <select id="share-expiry-select" class="w-full bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:border-accent">
+                            <option value="900000">15 Minutes</option>
+                            <option value="3600000">1 Hour</option>
+                            <option value="86400000" selected>24 Hours</option>
+                            <option value="604800000">7 Days</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="share-passcode-input" class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Extra Passcode <span class="text-slate-500">(Recommended)</span></label>
+                        <input type="password" id="share-passcode-input" autocomplete="new-password" placeholder="Optional out-of-band code"
+                            class="w-full px-3 py-2 rounded-lg bg-obsidian-950 border border-slate-700 text-xs text-white focus:border-accent">
+                    </div>
+                </div>
+
+                <div class="space-y-2 text-xs text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="share-include-media" checked style="accent-color: var(--accent);">
+                        <span>Include attached photos &amp; voice notes</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="share-watermark" checked style="accent-color: var(--accent);">
+                        <span>Show confidential Screen Shield &amp; watermark to recipient</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="create-share-btn" class="btn-accent-solid w-full py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-semibold text-xs transition">
+                    Encrypt &amp; Generate View-Once Link
+                </button>
+            </form>
+
+            <!-- Generated Link Box -->
+            <div id="share-result-box" class="hidden p-4 rounded-xl bg-obsidian-950 border border-accent-border space-y-2.5">
+                <p class="text-[11px] font-mono text-accent-text">View-Once Link Ready (Copy now — key is NOT stored on server):</p>
+                <input type="text" id="share-generated-url" readonly class="w-full px-3 py-2 rounded-lg bg-obsidian-900 border border-slate-700 text-[11px] font-mono text-white select-all">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="copy-share-url-btn" class="px-3 py-1.5 rounded-lg bg-accent-soft border border-accent-border text-accent-text text-xs font-mono hover:opacity-90">Copy Link</button>
+                    <span id="share-result-note" class="text-[10px] font-mono text-slate-400"></span>
+                </div>
+            </div>
+
+            <!-- Active Owner Shares (Revoke) -->
+            <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Your Active Unviewed Shares</span>
+                    <button type="button" id="refresh-shares-btn" class="text-[10px] font-mono text-accent-text hover:opacity-80">Refresh</button>
+                </div>
+                <div id="active-shares-list" class="space-y-1.5 max-h-36 overflow-y-auto text-[11px] font-mono">
+                    <p class="text-slate-500">Click Refresh to list active links.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== APPLICATION LOGIC (FIREBASE + WEB CRYPTO) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -2007,9 +2258,12 @@ Accept: application/json</pre>
             getFirestore,
             doc,
             getDoc,
+            getDocs,
             setDoc,
             deleteDoc,
             collection,
+            query,
+            where,
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -2039,6 +2293,7 @@ Accept: application/json</pre>
         const CRYPTO_PARAMS = {
             PBKDF2_ITERATIONS: 600000,
             ENTRY_PIN_ITERATIONS: 150000,
+            SHARE_PBKDF2_ITERATIONS: 300000,
             PAD_BLOCK_SIZE: 2048,
             VERIFIER_CONSTANT: "aegis-vault-verifier-v1",
             DURESS_VERIFIER_CONSTANT: "aegis-duress-verifier-v1",
@@ -2090,6 +2345,85 @@ Accept: application/json</pre>
             const bytes = new Uint8Array(32);
             for (let i = 0; i < 32; i++) bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
             return bytes;
+        }
+
+        function bufToB64Url(buffer) {
+            return bufToB64(buffer).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function b64UrlToBuf(str) {
+            if (typeof str !== 'string' || !/^[A-Za-z0-9\-_]+$/.test(str)) throw new Error("Invalid share key format.");
+            const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+            return b64ToBuf(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+        }
+
+        function bytesToHexLower(bytes) {
+            return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function deriveShareAesKey(shareKeyRaw, passcode = '', passSaltBytes = null) {
+            if (passcode && passSaltBytes) {
+                const pwKey = await crypto.subtle.importKey("raw", enc.encode(`share::${passcode}`), "PBKDF2", false, ["deriveBits"]);
+                const pwBits = new Uint8Array(await crypto.subtle.deriveBits(
+                    { name: "PBKDF2", salt: passSaltBytes, iterations: CRYPTO_PARAMS.SHARE_PBKDF2_ITERATIONS, hash: "SHA-512" },
+                    pwKey,
+                    256
+                ));
+                const combined = new Uint8Array(shareKeyRaw.length + pwBits.length);
+                combined.set(shareKeyRaw, 0);
+                combined.set(pwBits, shareKeyRaw.length);
+                const hkdfKey = await crypto.subtle.importKey("raw", combined, "HKDF", false, ["deriveKey"]);
+                pwBits.fill(0); combined.fill(0);
+                return crypto.subtle.deriveKey(
+                    { name: "HKDF", hash: "SHA-512", salt: passSaltBytes, info: enc.encode("aegis-share-pw-v1") },
+                    hkdfKey,
+                    { name: "AES-GCM", length: 256 },
+                    false,
+                    ["encrypt", "decrypt"]
+                );
+            }
+            const hkdfKey = await crypto.subtle.importKey("raw", shareKeyRaw, "HKDF", false, ["deriveKey"]);
+            return crypto.subtle.deriveKey(
+                { name: "HKDF", hash: "SHA-512", salt: new Uint8Array(32), info: enc.encode("aegis-share-v1") },
+                hkdfKey,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encryptSharePayload(entryData, ownerUid, ttlMs, passcode = '') {
+            const shareId = bytesToHexLower(crypto.getRandomValues(new Uint8Array(16))); // 128-bit hex
+            const shareKeyRaw = crypto.getRandomValues(new Uint8Array(32)); // 256-bit ephemeral URL fragment key
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const hasPasscode = passcode.length > 0;
+            const passSalt = hasPasscode ? crypto.getRandomValues(new Uint8Array(32)) : null;
+            const aesKey = await deriveShareAesKey(shareKeyRaw, passcode, passSalt);
+            const plainBytes = enc.encode(JSON.stringify(entryData));
+            const padded = padPlaintext(plainBytes, CRYPTO_PARAMS.PAD_BLOCK_SIZE);
+            const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, padded);
+            const now = Date.now();
+            const docPayload = {
+                ownerUid,
+                ciphertext: bufToB64(cipherBuf),
+                iv: bufToB64(iv),
+                alg: "AES-256-GCM",
+                kdf: hasPasscode ? "PBKDF2-SHA512+HKDF-SHA512" : "HKDF-SHA512",
+                hasPasscode,
+                createdAt: now,
+                expiresAt: now + ttlMs
+            };
+            if (hasPasscode) docPayload.passSalt = bufToB64(passSalt);
+            return { shareId, shareKeyRaw, docPayload };
+        }
+
+        async function decryptSharePayload(docData, shareKeyRaw, passcode = '') {
+            if (!docData?.ciphertext || !docData?.iv) throw new Error("Corrupted share payload.");
+            const passSalt = docData.hasPasscode ? b64ToBuf(docData.passSalt) : null;
+            const aesKey = await deriveShareAesKey(shareKeyRaw, docData.hasPasscode ? passcode : '', passSalt);
+            const paddedBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBuf(docData.iv) }, aesKey, b64ToBuf(docData.ciphertext));
+            const plainBytes = unpadPlaintext(new Uint8Array(paddedBuf));
+            return JSON.parse(dec.decode(plainBytes));
         }
 
         async function sha256Hex(str) {
@@ -2614,6 +2948,10 @@ Accept: application/json</pre>
             autoLockSeconds: 300,
             lockOnTabSwitch: false,
             autoClearClipboard: true,
+            screenShield: true,
+            blockPrint: true,
+            watermarkEnabled: false,
+            antiCopyEnabled: false,
             editorMode: 'write',
             editorFont: 'sans',
             editorFontSize: 'md',
@@ -2780,6 +3118,15 @@ Accept: application/json</pre>
         let autoLockInterval = null;
         let lockOnTabSwitch = !!prefs.lockOnTabSwitch;
         let autoClearClipboard = prefs.autoClearClipboard !== false;
+        let screenShieldEnabled = prefs.screenShield !== false;
+        let blockPrintEnabled = prefs.blockPrint !== false;
+        let watermarkEnabled = !!prefs.watermarkEnabled;
+        let antiCopyEnabled = !!prefs.antiCopyEnabled;
+        let shareReaderActive = false;
+        let shareViewerWatermark = false;
+        let incomingShareParams = null;
+        let pendingShareDoc = null;
+        let suppressShieldTemporarily = false;
         let clipboardClearTimer = null;
         let blurModeEnabled = false;
         let zenModeEnabled = false;
@@ -3281,8 +3628,56 @@ Accept: application/json</pre>
             $('setting-autolock-select').value = String(autoLockSeconds);
             $('setting-tab-lock').checked = lockOnTabSwitch;
             $('setting-clipboard-clear').checked = autoClearClipboard;
+            $('setting-screen-shield').checked = screenShieldEnabled;
+            $('setting-block-print').checked = blockPrintEnabled;
+            $('setting-watermark').checked = watermarkEnabled;
+            $('setting-anti-copy').checked = antiCopyEnabled;
             $('sort-entries-select').value = sortOrder;
+            applyScreenShieldVisuals();
         }
+
+        function applyScreenShieldVisuals() {
+            document.body.classList.toggle('block-print-active', blockPrintEnabled || shareReaderActive);
+            document.body.classList.toggle('anti-copy-active', antiCopyEnabled || shareReaderActive);
+            const showWm = (watermarkEnabled && isSessionUnlocked()) || (shareViewerWatermark && shareReaderActive);
+            const wm = $('watermark-overlay');
+            wm.classList.toggle('hidden', !showWm);
+            if (showWm) {
+                const label = shareReaderActive
+                    ? `VIEW-ONCE CONFIDENTIAL • ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
+                    : `AEGIS VAULT CONFIDENTIAL • ${new Date().toISOString().slice(0, 10)}`;
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="220"><text x="190" y="110" transform="rotate(-24 190 110)" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="13" letter-spacing="2">${escapeHtml(label)}</text></svg>`;
+                wm.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+            }
+        }
+
+        let shieldFlashTimer = null;
+        function showScreenShield(reason = 'Content hidden while window is unfocused or capture hotkey was detected.', autoHideMs = 0) {
+            if (!screenShieldEnabled && !shareReaderActive) return;
+            if (!isSessionUnlocked() && !shareReaderActive) return;
+            if (suppressShieldTemporarily || decoyActive) return;
+            $('screen-shield-reason').textContent = reason;
+            $('screen-shield-curtain').classList.remove('hidden');
+            clearTimeout(shieldFlashTimer);
+            if (autoHideMs > 0) {
+                shieldFlashTimer = setTimeout(() => {
+                    if (document.hasFocus() && !document.hidden) $('screen-shield-curtain').classList.add('hidden');
+                }, autoHideMs);
+            }
+        }
+
+        function hideScreenShield() {
+            clearTimeout(shieldFlashTimer);
+            $('screen-shield-curtain').classList.add('hidden');
+        }
+
+        function parseIncomingShareHash() {
+            const hash = location.hash || '';
+            const m = hash.match(/^#share=([a-f0-9]{32,128})&k=([A-Za-z0-9\-_]+)$/);
+            if (!m) return null;
+            return { shareId: m[1], keyB64Url: m[2] };
+        }
+        incomingShareParams = parseIncomingShareHash();
 
         applyTheme(prefs.theme, false);
         applyEditorTypography();
@@ -3356,6 +3751,10 @@ Accept: application/json</pre>
                 : `Firebase Connected • UID: ${user.uid.slice(0, 8)}...`;
             updateAccountLinkUI();
 
+            if (incomingShareParams) {
+                await openIncomingShareReader(incomingShareParams);
+                return;
+            }
             if (!sameUnlockedUser) {
                 await checkVaultExistence();
             }
@@ -3923,6 +4322,7 @@ Accept: application/json</pre>
             $('link-account-form').closest('.p-5').classList.toggle('hidden', isDuressSession);
             updateDuressUI();
             updateVaultHealthUI();
+            applyScreenShieldVisuals();
             startAutoLockTimer();
             refreshOfflineUI();
 
@@ -4581,8 +4981,10 @@ Accept: application/json</pre>
             });
         }
 
-        $('attach-image-input').addEventListener('change', (e) => { processImageFiles(e.target.files); e.target.value = ''; });
-        $('add-more-photo-input').addEventListener('change', (e) => { processImageFiles(e.target.files); e.target.value = ''; });
+        $('attach-image-input').addEventListener('click', () => { suppressShieldTemporarily = true; setTimeout(() => { suppressShieldTemporarily = false; }, 20000); });
+        $('add-more-photo-input').addEventListener('click', () => { suppressShieldTemporarily = true; setTimeout(() => { suppressShieldTemporarily = false; }, 20000); });
+        $('attach-image-input').addEventListener('change', (e) => { suppressShieldTemporarily = false; processImageFiles(e.target.files); e.target.value = ''; });
+        $('add-more-photo-input').addEventListener('change', (e) => { suppressShieldTemporarily = false; processImageFiles(e.target.files); e.target.value = ''; });
 
         function renderVoiceNotes() {
             const wrap = $('voice-notes-wrap');
@@ -4616,8 +5018,12 @@ Accept: application/json</pre>
             if (mediaRecorder && mediaRecorder.state === 'recording') {
                 mediaRecorder.stop(); return;
             }
+            // Screen Shield: also ignore blur while native file picker or mic dialog is open
+            suppressShieldTemporarily = true;
+            setTimeout(() => { suppressShieldTemporarily = false; }, 12000);
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                suppressShieldTemporarily = false;
                 const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
                 const mimeType = preferredTypes.find(t => MediaRecorder.isTypeSupported?.(t)) || '';
                 mediaRecorder = new MediaRecorder(stream, {
@@ -5849,9 +6255,230 @@ ${closeScript}</body></html>`;
         $('empty-cmd-btn').addEventListener('click', openCommandPalette);
         $('cmd-input').addEventListener('input', (e) => renderCommandResults(e.target.value));
 
-        ['cmd-modal', 'inspector-modal', 'history-modal', 'shortcuts-modal', 'confirm-delete-modal', 'plain-export-modal', 'configure-entry-lock-modal', 'notebook-modal'].forEach(id => {
+        ['cmd-modal', 'inspector-modal', 'history-modal', 'shortcuts-modal', 'confirm-delete-modal', 'plain-export-modal', 'configure-entry-lock-modal', 'notebook-modal', 'share-entry-modal'].forEach(id => {
             $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).classList.add('hidden'); });
         });
+
+        // ============================================================================
+        // 21. ZERO-KNOWLEDGE VIEW-ONCE SINGLE-ENTRY SHARING
+        // ============================================================================
+        async function refreshOwnerActiveShares() {
+            const list = $('active-shares-list');
+            if (!currentUser || !navigator.onLine || isDuressSession) {
+                list.innerHTML = `<p class="text-slate-500">No active shares.</p>`;
+                return;
+            }
+            list.innerHTML = `<p class="text-slate-400">Loading active links...</p>`;
+            try {
+                const qShares = query(collection(db, 'artifacts', appId, 'aegis_shares'), where('ownerUid', '==', currentUser.uid));
+                const snap = await getDocs(qShares);
+                list.innerHTML = '';
+                if (snap.empty) { list.innerHTML = `<p class="text-slate-500">No active unviewed shares.</p>`; return; }
+                snap.docs.forEach(ds => {
+                    const d = ds.data();
+                    const expired = (d.expiresAt || 0) <= Date.now();
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg bg-obsidian-950 border border-slate-800';
+                    row.innerHTML = `<div class="min-w-0 truncate"><span class="text-slate-300">${ds.id.slice(0, 10)}…</span><span class="ml-2 ${expired ? 'text-red-400' : 'text-slate-500'}">${expired ? 'Expired' : 'Exp ' + new Date(d.expiresAt).toLocaleString()}</span>${d.hasPasscode ? ' <span class="text-amber-400">[PIN]</span>' : ''}</div><button type="button" class="px-2 py-0.5 rounded bg-red-500/15 border border-red-500/35 text-red-300 hover:bg-red-500/25 shrink-0">Revoke</button>`;
+                    row.querySelector('button').onclick = async () => {
+                        try {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'aegis_shares', ds.id));
+                            await appendAuditEvent('SHARE_REVOKED', ds.id.slice(0, 10));
+                            showToast("Share link revoked & destroyed.", "success");
+                            refreshOwnerActiveShares();
+                        } catch (err) { showToast("Revoke failed: " + err.message, "error"); }
+                    };
+                    list.appendChild(row);
+                });
+            } catch (err) {
+                list.innerHTML = `<p class="text-red-300">Could not load shares: ${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        $('share-entry-btn').addEventListener('click', () => {
+            if (!activeEntryId) return;
+            $('share-target-title').textContent = $('editor-title').value || 'Untitled Entry';
+            $('share-passcode-input').value = '';
+            $('share-result-box').classList.add('hidden');
+            $('share-generated-url').value = '';
+            $('share-entry-modal').classList.remove('hidden');
+            if (!isDuressSession) refreshOwnerActiveShares();
+        });
+        $('close-share-modal-btn').addEventListener('click', () => $('share-entry-modal').classList.add('hidden'));
+        $('refresh-shares-btn').addEventListener('click', refreshOwnerActiveShares);
+        $('copy-share-url-btn').addEventListener('click', async () => {
+            const url = $('share-generated-url').value;
+            if (!url) return;
+            await copyText(url, true);
+            showToast(autoClearClipboard ? "View-once link copied (auto-clears in 30s)." : "View-once link copied.", "success");
+        });
+
+        $('share-entry-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!activeEntryId || !currentUser) return;
+            if (isDuressSession) { showToast("Sharing is unavailable offline.", "warn"); return; }
+            if (!navigator.onLine) { showToast("Connect to the internet to create a view-once cloud link.", "error"); return; }
+            if (location.protocol === 'file:') { showToast("Host on GitHub Pages / HTTPS so recipients can open share links.", "warn", null, 5000); }
+
+            const btn = $('create-share-btn');
+            btn.disabled = true; btn.textContent = 'Encrypting view-once payload...';
+            try {
+                await flushPendingSave();
+                const includeMedia = $('share-include-media').checked;
+                const wmOn = $('share-watermark').checked;
+                const passcode = $('share-passcode-input').value;
+                const ttlMs = Number($('share-expiry-select').value) || 86400000;
+
+                const sharePayload = {
+                    title: $('editor-title').value || 'Untitled Entry',
+                    body: $('editor-body').value || '',
+                    mood: currentEntryMood || '',
+                    tags: [...currentEntryTags],
+                    createdAt: Date.now(),
+                    watermark: wmOn,
+                    attachments: includeMedia ? currentEntryAttachments.map(a => ({ name: a.name, dataUrl: a.dataUrl })) : [],
+                    voiceNotes: includeMedia ? currentEntryVoiceNotes.map(v => ({ durationSec: v.durationSec, dataUrl: v.dataUrl })) : []
+                };
+
+                const { shareId, shareKeyRaw, docPayload } = await encryptSharePayload(sharePayload, currentUser.uid, ttlMs, passcode);
+                const approxBytes = enc.encode(JSON.stringify(docPayload)).length;
+                if (approxBytes > CRYPTO_PARAMS.SAFE_DOC_BYTES) {
+                    throw new Error(`Shared payload (${formatBytes(approxBytes)}) exceeds 900 KB limit. Uncheck "Include photos & voice notes" to share text only.`);
+                }
+                await setDoc(doc(db, 'artifacts', appId, 'aegis_shares', shareId), docPayload);
+                const keyFrag = bufToB64Url(shareKeyRaw);
+                shareKeyRaw.fill(0);
+
+                const baseUrl = location.origin === 'null' ? location.href.split('#')[0] : `${location.origin}${location.pathname}`;
+                const shareUrl = `${baseUrl}#share=${shareId}&k=${keyFrag}`;
+                $('share-generated-url').value = shareUrl;
+                $('share-result-note').textContent = passcode ? 'Passcode required — send it separately!' : 'Expires ' + new Date(docPayload.expiresAt).toLocaleString();
+                $('share-result-box').classList.remove('hidden');
+                $('share-passcode-input').value = '';
+                await appendAuditEvent('SHARE_CREATED', `${shareId.slice(0, 10)}${passcode ? ' (PIN)' : ''}`);
+                refreshOwnerActiveShares();
+                showToast("View-once encrypted link created!", "success");
+            } catch (err) {
+                showToast("Share failed: " + err.message, "error", null, 4500);
+            } finally {
+                btn.disabled = false; btn.textContent = 'Encrypt & Generate View-Once Link';
+            }
+        });
+
+        // Recipient View-Once Reader
+        async function openIncomingShareReader(params) {
+            shareReaderActive = true;
+            $('lock-screen').classList.add('hidden');
+            $('app-shell').classList.add('hidden');
+            $('share-reader-screen').classList.remove('hidden');
+            $('share-reader-gate').classList.remove('hidden');
+            $('share-reader-content').classList.add('hidden');
+            $('share-reader-gone').classList.add('hidden');
+            $('share-gate-error').classList.add('hidden');
+            $('share-reveal-btn').disabled = true;
+            applyScreenShieldVisuals();
+
+            try {
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'aegis_shares', params.shareId));
+                if (!snap.exists()) {
+                    $('share-reader-gate').classList.add('hidden');
+                    $('share-reader-gone').classList.remove('hidden');
+                    return;
+                }
+                const d = snap.data();
+                if ((d.expiresAt || 0) <= Date.now()) {
+                    $('share-reader-gate').classList.add('hidden');
+                    $('share-gone-reason').textContent = 'This encrypted link expired before it was viewed.';
+                    $('share-reader-gone').classList.remove('hidden');
+                    return;
+                }
+                pendingShareDoc = d;
+                $('share-gate-meta').textContent = `Expires ${new Date(d.expiresAt).toLocaleString()} • ${d.hasPasscode ? 'Passcode protected' : 'Key-protected'} • 1 view remaining`;
+                $('share-gate-pass-wrap').classList.toggle('hidden', !d.hasPasscode);
+                $('share-reveal-btn').disabled = false;
+            } catch (err) {
+                $('share-reader-gate').classList.add('hidden');
+                $('share-gone-reason').textContent = 'Unable to load share (already viewed, expired, or offline).';
+                $('share-reader-gone').classList.remove('hidden');
+            }
+        }
+
+        $('share-reveal-btn').addEventListener('click', async () => {
+            if (!incomingShareParams || !pendingShareDoc) return;
+            const errEl = $('share-gate-error');
+            const btn = $('share-reveal-btn');
+            errEl.classList.add('hidden');
+            btn.disabled = true; btn.textContent = 'Decrypting locally...';
+
+            try {
+                const shareKeyRaw = b64UrlToBuf(incomingShareParams.keyB64Url);
+                const passcode = $('share-gate-passcode').value;
+                const data = await decryptSharePayload(pendingShareDoc, shareKeyRaw, passcode);
+                shareKeyRaw.fill(0);
+
+                // Burn server copy IMMEDIATELY after successful local decryption!
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'aegis_shares', incomingShareParams.shareId));
+                } catch (_) {}
+                // Scrub URL fragment so refresh/bookmark cannot replay it
+                try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+
+                incomingShareParams = null;
+                pendingShareDoc = null;
+                $('share-gate-passcode').value = '';
+                shareViewerWatermark = data.watermark !== false;
+                applyScreenShieldVisuals();
+
+                $('share-view-title').textContent = data.title || 'Untitled Note';
+                const metaParts = [];
+                if (data.mood) metaParts.push(`<span class="px-2 py-0.5 rounded bg-obsidian-900 border border-slate-800 text-accent-text">${escapeHtml(data.mood)}</span>`);
+                (data.tags || []).forEach(t => metaParts.push(`<span class="px-2 py-0.5 rounded bg-obsidian-900 border border-slate-800">#${escapeHtml(t)}</span>`));
+                $('share-view-meta').innerHTML = metaParts.join('');
+
+                const mediaWrap = $('share-view-media');
+                mediaWrap.innerHTML = '';
+                (data.attachments || []).filter(a => typeof a?.dataUrl === 'string' && a.dataUrl.startsWith('data:image/')).forEach(a => {
+                    const img = document.createElement('img');
+                    img.src = a.dataUrl; img.alt = 'Shared Encrypted Image'; img.draggable = false;
+                    img.className = 'max-h-72 rounded-xl border border-slate-700 shadow-lg';
+                    mediaWrap.appendChild(img);
+                });
+                (data.voiceNotes || []).filter(v => typeof v?.dataUrl === 'string' && v.dataUrl.startsWith('data:audio/')).forEach(v => {
+                    const au = document.createElement('audio');
+                    au.controls = true; au.src = v.dataUrl; au.className = 'aegis-audio';
+                    mediaWrap.appendChild(au);
+                });
+
+                $('share-view-body').innerHTML = renderMarkdown(data.body || '').html;
+                $('share-reader-gate').classList.add('hidden');
+                $('share-reader-content').classList.remove('hidden');
+            } catch (_) {
+                // Wrong passcode does NOT burn the share!
+                errEl.textContent = 'Decryption failed — check the share passcode or confirm the full link URL was copied.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Reveal & Permanently Destroy';
+            }
+        });
+
+        function closeShareReader() {
+            shareReaderActive = false;
+            shareViewerWatermark = false;
+            incomingShareParams = null;
+            pendingShareDoc = null;
+            $('share-view-title').textContent = '';
+            $('share-view-meta').innerHTML = '';
+            $('share-view-media').innerHTML = '';
+            $('share-view-body').innerHTML = '';
+            $('share-gate-passcode').value = '';
+            $('share-reader-screen').classList.add('hidden');
+            try { if (location.hash.startsWith('#share=')) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+            applyScreenShieldVisuals();
+            $('lock-screen').classList.remove('hidden');
+            checkVaultExistence();
+        }
+        $('share-wipe-close-btn').addEventListener('click', closeShareReader);
+        $('share-reader-exit-btn').addEventListener('click', closeShareReader);
 
         function panicLock(reason = "Vault locked & RAM wiped.") {
             cancelVoiceRecording();
@@ -5884,8 +6511,10 @@ ${closeScript}</body></html>`;
             $('editor-container').classList.add('hidden'); $('editor-empty-state').classList.remove('hidden');
 
             if (zenModeEnabled) toggleZenMode(false);
-            ['inspector-modal', 'history-modal', 'cmd-modal', 'shortcuts-modal', 'confirm-delete-modal', 'plain-export-modal', 'lightbox-modal', 'recovery-kit-modal', 'entry-lock-modal', 'configure-entry-lock-modal', 'notebook-modal'].forEach(id => $(id).classList.add('hidden'));
+            hideScreenShield();
+            ['inspector-modal', 'history-modal', 'cmd-modal', 'shortcuts-modal', 'confirm-delete-modal', 'plain-export-modal', 'lightbox-modal', 'recovery-kit-modal', 'entry-lock-modal', 'configure-entry-lock-modal', 'notebook-modal', 'share-entry-modal'].forEach(id => $(id).classList.add('hidden'));
             $('app-shell').classList.add('hidden'); $('lock-screen').classList.remove('hidden');
+            applyScreenShieldVisuals();
             if (vaultMeta) { showLockForm('unlock-vault-form'); $('unlock-passphrase').focus(); }
             else if (currentUser) showLockForm('create-vault-form');
             if (reason) showToast(reason, "warn");
@@ -5929,9 +6558,21 @@ ${closeScript}</body></html>`;
                 if (e.key === 'ArrowLeft' && currentEntryAttachments.length > 1) { openLightbox((lightboxIndex - 1 + currentEntryAttachments.length) % currentEntryAttachments.length); return; }
                 if (e.key === 'ArrowRight' && currentEntryAttachments.length > 1) { openLightbox((lightboxIndex + 1) % currentEntryAttachments.length); return; }
             }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && (blockPrintEnabled || shareReaderActive) && (isSessionUnlocked() || shareReaderActive)) {
+                e.preventDefault();
+                showToast("Printing & PDF export blocked by Screen Shield.", "warn");
+                if (!isDuressSession && vmkBytes) appendAuditEvent('PRINT_BLOCKED', 'Ctrl/Cmd+P intercepted');
+                return;
+            }
+            if (e.key === 'PrintScreen' && (isSessionUnlocked() || shareReaderActive)) {
+                navigator.clipboard?.writeText('').catch(() => {});
+                showScreenShield('PrintScreen detected — screen hidden & clipboard wiped.', 2600);
+                if (!isDuressSession && vmkBytes) appendAuditEvent('CAPTURE_KEY_DETECTED', 'PrintScreen pressed');
+                return;
+            }
             if (e.key === 'Escape') {
                 closeCommandPalette();
-                ['shortcuts-modal', 'inspector-modal', 'history-modal', 'confirm-delete-modal', 'plain-export-modal', 'lightbox-modal', 'entry-lock-modal', 'configure-entry-lock-modal', 'notebook-modal'].forEach(id => $(id).classList.add('hidden'));
+                ['shortcuts-modal', 'inspector-modal', 'history-modal', 'confirm-delete-modal', 'plain-export-modal', 'lightbox-modal', 'entry-lock-modal', 'configure-entry-lock-modal', 'notebook-modal', 'share-entry-modal'].forEach(id => $(id).classList.add('hidden'));
                 $('lightbox-img').src = ''; $('wikilink-ac').classList.add('hidden');
             }
             if (e.key === '?' && isSessionUnlocked() && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) { e.preventDefault(); $('shortcuts-modal').classList.toggle('hidden'); }
@@ -5960,18 +6601,60 @@ ${closeScript}</body></html>`;
         ['mousemove', 'keydown', 'click', 'touchstart'].forEach(evt => window.addEventListener(evt, () => {
             if (isSessionUnlocked() && autoLockSeconds > 0) { remainingLockSeconds = autoLockSeconds; updateAutoLockDisplay(); }
         }, { passive: true }));
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && lockOnTabSwitch && isSessionUnlocked()) panicLock("Auto-locked on tab switch."); });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'PrintScreen' && (isSessionUnlocked() || shareReaderActive)) {
+                navigator.clipboard?.writeText('').catch(() => {});
+                showScreenShield('PrintScreen detected — screen hidden & clipboard wiped.', 2600);
+            }
+        });
+        window.addEventListener('beforeprint', (e) => {
+            if ((blockPrintEnabled || shareReaderActive) && (isSessionUnlocked() || shareReaderActive)) {
+                showScreenShield('Printing blocked by Screen Shield.', 2500);
+            }
+        });
+        window.addEventListener('blur', () => {
+            showScreenShield('Content hidden while window is unfocused (defeats snipping tools & previews).');
+        });
+        window.addEventListener('focus', () => {
+            suppressShieldTemporarily = false;
+            if (!document.hidden) hideScreenShield();
+        });
+        $('screen-shield-resume-btn').addEventListener('click', hideScreenShield);
+        document.addEventListener('contextmenu', (e) => {
+            if (shareReaderActive || (antiCopyEnabled && isSessionUnlocked() && e.target.closest('#editor-preview, #attachments-gallery-wrap, #voice-notes-wrap'))) {
+                e.preventDefault();
+                showToast("Context menu disabled by Screen Shield.", "info", null, 1800);
+            }
+        });
+        document.addEventListener('copy', (e) => {
+            if (shareReaderActive && e.target.closest('#share-reader-content')) {
+                e.preventDefault();
+                showToast("Copying disabled on view-once note.", "warn", null, 1800);
+            }
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                if (lockOnTabSwitch && isSessionUnlocked()) panicLock("Auto-locked on tab switch.");
+                else showScreenShield('Content hidden while tab is in background.');
+            } else if (document.hasFocus()) {
+                hideScreenShield();
+            }
+        });
 
         $('setting-autolock-select').addEventListener('change', (e) => { autoLockSeconds = parseInt(e.target.value, 10); savePrefs({ autoLockSeconds }); startAutoLockTimer(); });
         $('setting-tab-lock').addEventListener('change', (e) => { lockOnTabSwitch = e.target.checked; savePrefs({ lockOnTabSwitch }); });
         $('setting-clipboard-clear').addEventListener('change', (e) => { autoClearClipboard = e.target.checked; savePrefs({ autoClearClipboard }); });
+        $('setting-screen-shield').addEventListener('change', (e) => { screenShieldEnabled = e.target.checked; savePrefs({ screenShield: screenShieldEnabled }); if (!screenShieldEnabled) hideScreenShield(); });
+        $('setting-block-print').addEventListener('change', (e) => { blockPrintEnabled = e.target.checked; savePrefs({ blockPrint: blockPrintEnabled }); applyScreenShieldVisuals(); });
+        $('setting-watermark').addEventListener('change', (e) => { watermarkEnabled = e.target.checked; savePrefs({ watermarkEnabled }); applyScreenShieldVisuals(); });
+        $('setting-anti-copy').addEventListener('change', (e) => { antiCopyEnabled = e.target.checked; savePrefs({ antiCopyEnabled }); applyScreenShieldVisuals(); });
         $('setting-font-size').addEventListener('change', (e) => { savePrefs({ editorFontSize: e.target.value }); applyEditorTypography(); });
         $('setting-font-family').addEventListener('change', (e) => { savePrefs({ editorFont: e.target.value }); applyEditorTypography(); });
         $('setting-measure').addEventListener('change', (e) => { savePrefs({ editorMeasure: e.target.value }); applyEditorTypography(); });
         document.querySelectorAll('[data-set-theme]').forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme, true)));
         $('reset-prefs-btn').addEventListener('click', () => {
             try { localStorage.removeItem(PREFS_KEY); } catch (_) {}
-            prefs = { ...DEFAULT_PREFS }; autoLockSeconds = prefs.autoLockSeconds; lockOnTabSwitch = prefs.lockOnTabSwitch; autoClearClipboard = prefs.autoClearClipboard; sortOrder = prefs.sortOrder;
+            prefs = { ...DEFAULT_PREFS }; autoLockSeconds = prefs.autoLockSeconds; lockOnTabSwitch = prefs.lockOnTabSwitch; autoClearClipboard = prefs.autoClearClipboard; screenShieldEnabled = prefs.screenShield; blockPrintEnabled = prefs.blockPrint; watermarkEnabled = prefs.watermarkEnabled; antiCopyEnabled = prefs.antiCopyEnabled; sortOrder = prefs.sortOrder;
             applyTheme(prefs.theme, false); setEditorMode(prefs.editorMode, false); applyEditorTypography(); applyActiveDefensePrefs(); updateDailyGoalUI(); startAutoLockTimer(); renderEntryList();
             showToast("Local UI preferences reset to defaults.", "info");
         });
@@ -6105,7 +6788,7 @@ ${closeScript}</body></html>`;
             } catch (err) {
                 showToast("Rotation failed: " + err.message, "error");
             } finally {
-                btn.disabled = false; btn.textContent = "Re-Wrap Vault Master Key"; 
+                btn.disabled = false; btn.textContent = "Re-Wrap Vault Master Key";
             }
         });
 
