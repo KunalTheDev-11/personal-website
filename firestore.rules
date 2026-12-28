@@ -1,0 +1,295 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Aegis Vault (Zero-Knowledge Encrypted Journal)
+// ===============================================================
+//
+// Authentication:
+//   - Requires Firebase Auth (request.auth != null).
+//   - Allows anonymous sessions (signInAnonymously), custom tokens, and
+//     linked/signed-in Email/Password accounts.
+//   - Strict owner isolation: every rule checks request.auth.uid == uid.
+//   - Zero public or cross-user access; no PII is stored in documents.
+//   - Ownership is enforced strictly via path segment {uid}; zero-knowledge
+//     documents intentionally omit a `uid` field.
+//
+// Path: artifacts/{appId}/users/{uid}/aegis_vault/metadata
+//   - appId: string (1..128 chars, /^[A-Za-z0-9._:-]+$/, not '.' or '..')
+//   - Operations: read (get), create, update (delete denied to prevent
+//     accidental/rogue loss of the wrapped Vault Master Key).
+//   - Required v1 fields:
+//       - version: number (1..100, e.g. 1 or 2)
+//       - salt: string (non-empty, <= 512 chars)
+//       - vmkIv: string (non-empty, <= 512 chars)
+//       - wrappedVmk: string (non-empty, <= 1024 chars)
+//       - hmacVerifier: string (non-empty, <= 1024 chars)
+//       - hasPin: bool
+//       - createdAt: number (epoch ms, 0..8640000000000000)
+//       - updatedAt: number (epoch ms, 0..8640000000000000)
+//   - Optional v1/v2 fields (allowed when present or absent):
+//       - recoveryIv: string (non-empty, <= 512 chars; paired with recoveryWrappedVmk)
+//       - recoveryWrappedVmk: string (non-empty, <= 1024 chars; paired with recoveryIv)
+//       - kdfIterations: number (100000..10000000)
+//       - duressEnvelope: map with required keys:
+//           - salt: string (non-empty, <= 512 chars)
+//           - verifier: string (non-empty, <= 1024 chars)
+//           - iv: string (non-empty, <= 512 chars)
+//           - wrappedKey: string (non-empty, <= 1024 chars)
+//         and optional key:
+//           - updatedAt: number (epoch ms, 0..8640000000000000)
+//   - Note on mutability: Lock-screen backup restore (.aegis.json) intentionally
+//     replaces metadata via setDoc with the verified backup's metadata (including
+//     its original createdAt and salt), so fields are mutable on owner update
+//     provided the resulting document passes full schema validation.
+//
+// Path: artifacts/{appId}/users/{uid}/aegis_vault/audit_log
+//   - Operations: read (get), create, update (delete denied).
+//   - Fields (strict encrypted envelope): see Encrypted Envelope below.
+//
+// Path: artifacts/{appId}/users/{uid}/aegis_vault/duress_data
+//   - Operations: read (get), create, update, delete.
+//   - Fields (strict encrypted envelope): see Encrypted Envelope below.
+//
+// Collection: artifacts/{appId}/users/{uid}/aegis_entries/{entryId}
+//   - entryId: string (1..1500 chars, not '.' or '..', no '/')
+//     Validated on get/create/update/delete only (not list) so unfiltered
+//     collection onSnapshot/getDocs queries succeed.
+//   - Operations: get, list, create, update, delete.
+//   - Fields (strict Encrypted Envelope — required, no extra keys):
+//       - ciphertext: string (non-empty, <= 980000 chars for Firestore 1 MiB safety)
+//       - iv: string (non-empty, <= 128 chars)
+//       - entrySalt: string (non-empty, <= 256 chars)
+//       - alg: string (non-empty, <= 64 chars, e.g. "AES-256-GCM")
+//       - kdf: string (non-empty, <= 64 chars, e.g. "HKDF-SHA512")
+//       - padBlock: int (1..1048576, e.g. 2048)
+//
+// All other paths are denied by default catch-all rule.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (includes anonymous Firebase Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path-scoped resource
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Standard UID integrity helpers (zero-knowledge docs omit `uid` and
+    // enforce ownership strictly via path segment {uid} + hasOnly allowlists)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required keys exist on a map
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate a map contains only allowlisted keys
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate a non-empty string with a strict upper length bound
+    function isNonEmptyString(val, maxLen) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= maxLen;
+    }
+
+    // Validate epoch millisecond timestamps (int or float, >= 0, <= JS Date max)
+    function isValidEpochMs(val) {
+      return val is number &&
+        val >= 0 &&
+        val <= 8640000000000000;
+    }
+
+    // Validate appId path segment bounds and allowed characters
+    function isValidAppId(appId) {
+      return appId is string &&
+        appId.size() >= 1 &&
+        appId.size() <= 128 &&
+        appId != '.' &&
+        appId != '..' &&
+        appId.matches('^[A-Za-z0-9._:-]+$');
+    }
+
+    // Validate entryId path segment (use on get/create/update/delete, not list)
+    function isValidEntryId(entryId) {
+      return entryId is string &&
+        entryId.size() >= 1 &&
+        entryId.size() <= 1500 &&
+        entryId != '.' &&
+        entryId != '..' &&
+        !entryId.matches('(?s).*/.*');
+    }
+
+    // Validate schema version number (e.g. 1 or 2)
+    function isValidVersion(val) {
+      return val is number &&
+        val >= 1 &&
+        val <= 100;
+    }
+
+    // Validate PBKDF2 iteration count (>= 100,000, capped at 10,000,000 against DoS)
+    function isValidKdfIterations(val) {
+      return val is number &&
+        val >= 100000 &&
+        val <= 10000000;
+    }
+
+    // Validate padding block size (positive int, <= 1 MiB)
+    function isValidPadBlock(val) {
+      return val is int &&
+        val > 0 &&
+        val <= 1048576;
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked on BOTH create and update)
+    // ===============================================================
+
+    // Validate optional duress key-wrapping envelope inside vault metadata
+    function isValidDuressEnvelope(env) {
+      let requiredFields = ['salt', 'verifier', 'iv', 'wrappedKey'];
+      let allowedFields = ['salt', 'verifier', 'iv', 'wrappedKey', 'updatedAt'];
+      return env is map &&
+        hasRequiredFields(env, requiredFields) &&
+        hasOnlyAllowedFields(env, allowedFields) &&
+        isNonEmptyString(env.salt, 512) &&
+        isNonEmptyString(env.verifier, 1024) &&
+        isNonEmptyString(env.iv, 512) &&
+        isNonEmptyString(env.wrappedKey, 1024) &&
+        (!('updatedAt' in env) || isValidEpochMs(env.updatedAt));
+    }
+
+    // Validate vault metadata (100% compatible with legacy v1 and upgraded v2)
+    function isValidVaultMetadata(data) {
+      let requiredFields = [
+        'version',
+        'salt',
+        'vmkIv',
+        'wrappedVmk',
+        'hmacVerifier',
+        'hasPin',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'version',
+        'salt',
+        'vmkIv',
+        'wrappedVmk',
+        'hmacVerifier',
+        'hasPin',
+        'createdAt',
+        'updatedAt',
+        'recoveryIv',
+        'recoveryWrappedVmk',
+        'kdfIterations',
+        'duressEnvelope'
+      ];
+      return data is map &&
+        hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isValidVersion(data.version) &&
+        isNonEmptyString(data.salt, 512) &&
+        isNonEmptyString(data.vmkIv, 512) &&
+        isNonEmptyString(data.wrappedVmk, 1024) &&
+        isNonEmptyString(data.hmacVerifier, 1024) &&
+        data.hasPin is bool &&
+        isValidEpochMs(data.createdAt) &&
+        isValidEpochMs(data.updatedAt) &&
+        (('recoveryIv' in data) == ('recoveryWrappedVmk' in data)) &&
+        (!('recoveryIv' in data) || isNonEmptyString(data.recoveryIv, 512)) &&
+        (!('recoveryWrappedVmk' in data) || isNonEmptyString(data.recoveryWrappedVmk, 1024)) &&
+        (!('kdfIterations' in data) || isValidKdfIterations(data.kdfIterations)) &&
+        (!('duressEnvelope' in data) || isValidDuressEnvelope(data.duressEnvelope));
+    }
+
+    // Validate zero-knowledge encrypted envelope (entries, audit_log, duress_data)
+    function isValidEncryptedEnvelope(data) {
+      let requiredFields = [
+        'ciphertext',
+        'iv',
+        'entrySalt',
+        'alg',
+        'kdf',
+        'padBlock'
+      ];
+      return data is map &&
+        hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, requiredFields) &&
+        isNonEmptyString(data.ciphertext, 980000) &&
+        isNonEmptyString(data.iv, 128) &&
+        isNonEmptyString(data.entrySalt, 256) &&
+        isNonEmptyString(data.alg, 64) &&
+        isNonEmptyString(data.kdf, 64) &&
+        isValidPadBlock(data.padBlock);
+    }
+
+    // ===============================================================
+    // Collection & Document Rules
+    // ===============================================================
+
+    match /artifacts/{appId}/users/{uid} {
+
+      // Vault root metadata (wrapped VMK, HMAC verifier, optional recovery/duress)
+      match /aegis_vault/metadata {
+        allow read: if isOwner(uid) && isValidAppId(appId);
+        // Full metadata replacement is intentionally allowed on update to support
+        // lock-screen .aegis.json backup restore while strictly enforcing schema.
+        allow create, update: if isOwner(uid) && isValidAppId(appId) &&
+          isValidVaultMetadata(request.resource.data);
+        allow delete: if false;
+      }
+
+      // Encrypted client-side audit log envelope
+      match /aegis_vault/audit_log {
+        allow read: if isOwner(uid) && isValidAppId(appId);
+        allow create, update: if isOwner(uid) && isValidAppId(appId) &&
+          isValidEncryptedEnvelope(request.resource.data);
+        allow delete: if false;
+      }
+
+      // Encrypted decoy journal envelope unlocked under duress credentials
+      match /aegis_vault/duress_data {
+        allow read: if isOwner(uid) && isValidAppId(appId);
+        allow create, update: if isOwner(uid) && isValidAppId(appId) &&
+          isValidEncryptedEnvelope(request.resource.data);
+        allow delete: if isOwner(uid) && isValidAppId(appId);
+      }
+
+      // Zero-knowledge encrypted journal entries (opaque document IDs)
+      match /aegis_entries/{entryId} {
+        allow get: if isOwner(uid) && isValidAppId(appId) && isValidEntryId(entryId);
+        // Do not reference entryId on list so unfiltered collection queries succeed.
+        allow list: if isOwner(uid) && isValidAppId(appId);
+        allow create, update: if isOwner(uid) && isValidAppId(appId) &&
+          isValidEntryId(entryId) &&
+          isValidEncryptedEnvelope(request.resource.data);
+        allow delete: if isOwner(uid) && isValidAppId(appId) && isValidEntryId(entryId);
+      }
+    }
+
+    // Default deny catch-all for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
