@@ -63,6 +63,35 @@ rules_version = '2';
 //       - kdf: string (non-empty, <= 64 chars, e.g. "HKDF-SHA512")
 //       - padBlock: int (1..1048576, e.g. 2048)
 //
+// Collection: artifacts/{appId}/aegis_shares/{shareId}
+//   - shareId: string (32..128 lowercase hex chars, /^[a-f0-9]{32,128}$/,
+//     128-bit+ unguessable secret ID)
+//     Validated on get/create/delete only (not list) so owner-scoped queries succeed.
+//   - Operations:
+//       - get: authenticated + valid appId/shareId + (missing doc OR unexpired
+//         OR caller is ownerUid). Missing doc allowed so clients can distinguish
+//         already-burned/not-found shares from permission errors without leaking data.
+//       - list: authenticated + valid appId + resource.data.ownerUid == request.auth.uid
+//         (strictly owner-scoped; prevents enumeration by other users).
+//       - create: authenticated + valid appId/shareId + isValidShareDoc +
+//         ownerUid == request.auth.uid + expiresAt in (request.time, request.time + 8d].
+//       - update: denied (immutable once created).
+//       - delete: authenticated + valid appId/shareId + doc exists +
+//         (ownerUid == request.auth.uid OR unexpired, supporting owner revocation
+//         and recipient burn-after-read).
+//   - Fields (strict schema — no extra keys; passSalt present iff hasPasscode == true):
+//       - ownerUid: string (non-empty, <= 128 chars; must match request.auth.uid)
+//       - ciphertext: string (non-empty, <= 980000 chars for Firestore 1 MiB safety)
+//       - iv: string (non-empty, <= 128 chars)
+//       - alg: string (must equal "AES-256-GCM")
+//       - kdf: string (non-empty, <= 64 chars, e.g. "HKDF-SHA512" or
+//         "PBKDF2-SHA512+HKDF-SHA512")
+//       - hasPasscode: bool
+//       - passSalt: optional string (non-empty, <= 256 chars; required iff hasPasscode == true)
+//       - createdAt: number (epoch ms, 0..8640000000000000, < expiresAt)
+//       - expiresAt: number (epoch ms, 0..8640000000000000; on create must be
+//         > request.time.toMillis() and <= request.time.toMillis() + 691200000)
+//
 // All other paths are denied by default catch-all rule.
 // ===============================================================
 
@@ -137,6 +166,14 @@ service cloud.firestore {
         entryId != '.' &&
         entryId != '..' &&
         !entryId.matches('(?s).*/.*');
+    }
+
+    // Validate shareId path segment (128-bit+ unguessable lowercase hex)
+    function isValidShareId(shareId) {
+      return shareId is string &&
+        shareId.size() >= 32 &&
+        shareId.size() <= 128 &&
+        shareId.matches('^[a-f0-9]{32,128}$');
     }
 
     // Validate schema version number (e.g. 1 or 2)
@@ -243,6 +280,45 @@ service cloud.firestore {
         isValidPadBlock(data.padBlock);
     }
 
+    // Validate zero-knowledge view-once single-entry share document
+    function isValidShareDoc(data) {
+      let requiredFields = [
+        'ownerUid',
+        'ciphertext',
+        'iv',
+        'alg',
+        'kdf',
+        'hasPasscode',
+        'createdAt',
+        'expiresAt'
+      ];
+      let allowedFields = [
+        'ownerUid',
+        'ciphertext',
+        'iv',
+        'alg',
+        'kdf',
+        'hasPasscode',
+        'passSalt',
+        'createdAt',
+        'expiresAt'
+      ];
+      return data is map &&
+        hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isNonEmptyString(data.ownerUid, 128) &&
+        isNonEmptyString(data.ciphertext, 980000) &&
+        isNonEmptyString(data.iv, 128) &&
+        data.alg == 'AES-256-GCM' &&
+        isNonEmptyString(data.kdf, 64) &&
+        data.hasPasscode is bool &&
+        data.hasPasscode == ('passSalt' in data) &&
+        (!('passSalt' in data) || isNonEmptyString(data.passSalt, 256)) &&
+        isValidEpochMs(data.createdAt) &&
+        isValidEpochMs(data.expiresAt) &&
+        data.expiresAt > data.createdAt;
+    }
+
     // ===============================================================
     // Collection & Document Rules
     // ===============================================================
@@ -284,6 +360,43 @@ service cloud.firestore {
           isValidEntryId(entryId) &&
           isValidEncryptedEnvelope(request.resource.data);
         allow delete: if isOwner(uid) && isValidAppId(appId) && isValidEntryId(entryId);
+      }
+    }
+
+    match /artifacts/{appId} {
+
+      // Zero-knowledge view-once single-entry shares (128-bit+ unguessable IDs)
+      match /aegis_shares/{shareId} {
+        // Allow single-doc fetch by exact unguessable ID if missing (lets client
+        // distinguish burned/missing shares cleanly), unexpired, or owned by caller.
+        allow get: if isAuthenticated() && isValidAppId(appId) &&
+          isValidShareId(shareId) &&
+          (resource == null ||
+           resource.data.expiresAt > request.time.toMillis() ||
+           resource.data.ownerUid == request.auth.uid);
+
+        // Strictly owner-scoped listing so non-owners cannot enumerate shares.
+        allow list: if isAuthenticated() && isValidAppId(appId) &&
+          resource.data.ownerUid == request.auth.uid;
+
+        // Owner-bound immutable creation with max 8-day TTL (691200000 ms).
+        allow create: if isAuthenticated() && isValidAppId(appId) &&
+          isValidShareId(shareId) &&
+          isValidShareDoc(request.resource.data) &&
+          request.resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.expiresAt > request.time.toMillis() &&
+          request.resource.data.expiresAt <= request.time.toMillis() + 691200000;
+
+        // Shares are immutable once created (prevents tampering or extending expiry).
+        allow update: if false;
+
+        // Allow owner revocation (even after expiry) or recipient burn-after-read
+        // while unexpired using the exact unguessable shareId.
+        allow delete: if isAuthenticated() && isValidAppId(appId) &&
+          isValidShareId(shareId) &&
+          resource != null &&
+          (resource.data.ownerUid == request.auth.uid ||
+           resource.data.expiresAt > request.time.toMillis());
       }
     }
 
