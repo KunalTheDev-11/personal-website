@@ -77,8 +77,8 @@ rules_version = '2';
 //         ownerUid == request.auth.uid + expiresAt in (request.time, request.time + 8d].
 //       - update: denied (immutable once created).
 //       - delete: authenticated + valid appId/shareId + doc exists +
-//         (ownerUid == request.auth.uid OR unexpired, supporting owner revocation
-//         and recipient burn-after-read).
+//         (ownerUid == request.auth.uid OR (unexpired AND viewOnce is omitted
+//         or true), supporting owner revocation and recipient burn-after-read).
 //   - Fields (strict schema — no extra keys; passSalt present iff hasPasscode == true):
 //       - ownerUid: string (non-empty, <= 128 chars; must match request.auth.uid)
 //       - ciphertext: string (non-empty, <= 980000 chars for Firestore 1 MiB safety)
@@ -88,6 +88,8 @@ rules_version = '2';
 //         "PBKDF2-SHA512+HKDF-SHA512")
 //       - hasPasscode: bool
 //       - passSalt: optional string (non-empty, <= 256 chars; required iff hasPasscode == true)
+//       - viewOnce: optional bool (defaults to true when absent; true = burn after
+//         first read, false = unlimited views until expiresAt and owner-only delete)
 //       - createdAt: number (epoch ms, 0..8640000000000000, < expiresAt)
 //       - expiresAt: number (epoch ms, 0..8640000000000000; on create must be
 //         > request.time.toMillis() and <= request.time.toMillis() + 691200000)
@@ -300,6 +302,7 @@ service cloud.firestore {
         'kdf',
         'hasPasscode',
         'passSalt',
+        'viewOnce',
         'createdAt',
         'expiresAt'
       ];
@@ -314,6 +317,7 @@ service cloud.firestore {
         data.hasPasscode is bool &&
         data.hasPasscode == ('passSalt' in data) &&
         (!('passSalt' in data) || isNonEmptyString(data.passSalt, 256)) &&
+        (!('viewOnce' in data) || data.viewOnce is bool) &&
         isValidEpochMs(data.createdAt) &&
         isValidEpochMs(data.expiresAt) &&
         data.expiresAt > data.createdAt;
@@ -391,12 +395,18 @@ service cloud.firestore {
         allow update: if false;
 
         // Allow owner revocation (even after expiry) or recipient burn-after-read
-        // while unexpired using the exact unguessable shareId.
-        allow delete: if isAuthenticated() && isValidAppId(appId) &&
+        // while unexpired when viewOnce is omitted or true (viewOnce == false is owner-only).
+        allow delete: if isAuthenticated() &&
+          isValidAppId(appId) &&
           isValidShareId(shareId) &&
           resource != null &&
-          (resource.data.ownerUid == request.auth.uid ||
-           resource.data.expiresAt > request.time.toMillis());
+          (
+            resource.data.ownerUid == request.auth.uid ||
+            (
+              resource.data.expiresAt > request.time.toMillis() &&
+              (!('viewOnce' in resource.data) || resource.data.viewOnce == true)
+            )
+          );
       }
     }
 
