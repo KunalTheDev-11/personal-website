@@ -458,7 +458,7 @@
         <button id="screen-shield-resume-btn" type="button" class="mt-5 px-4 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-xs font-mono text-accent-text transition">Click to Resume</button>
     </div>
 
-    <!-- ==================== VIEW-ONCE ENCRYPTED SHARE READER ==================== -->
+    <!-- ==================== ZERO-KNOWLEDGE ENCRYPTED SHARE READER ==================== -->
     <div id="share-reader-screen" class="hidden fixed inset-0 z-[105] bg-obsidian-950 crypto-grid-bg overflow-y-auto p-4 sm:p-8">
         <div class="max-w-2xl mx-auto my-auto pt-[6vh] pb-12 space-y-5">
             <!-- Header -->
@@ -468,8 +468,8 @@
                         <svg class="w-5 h-5 text-accent-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     </div>
                     <div>
-                        <h1 class="text-base font-bold text-white leading-tight">Aegis Vault — View-Once Note</h1>
-                        <p class="text-[10px] font-mono text-accent-text uppercase tracking-wider">End-to-End Encrypted • Burn After Reading</p>
+                        <h1 id="share-reader-heading" class="text-base font-bold text-white leading-tight">Aegis Vault — Encrypted Note</h1>
+                        <p id="share-reader-sub" class="text-[10px] font-mono text-accent-text uppercase tracking-wider">End-to-End Encrypted • Zero-Knowledge Share</p>
                     </div>
                 </div>
                 <button id="share-reader-exit-btn" type="button" class="px-3 py-1.5 rounded-lg bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-xs font-mono text-slate-300 transition">Open Vault</button>
@@ -477,8 +477,8 @@
 
             <!-- Gate Card (defeats chat link-preview bots!) -->
             <div id="share-reader-gate" class="glass-panel border border-slate-700/80 rounded-2xl p-6 sm:p-8 space-y-4">
-                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 leading-relaxed">
-                    <strong>One-Time Self-Destructing Link:</strong> Clicking below decrypts this note locally in your browser using the key in the URL fragment (which Firebase never sees) and <strong>permanently deletes</strong> the encrypted copy from the server immediately after successful decryption.
+                <div id="share-gate-notice" class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 leading-relaxed">
+                    <strong>Encrypted Share Link:</strong> Checking whether this link is view-once or time-limited before decrypting locally in your browser.
                 </div>
                 <p id="share-gate-meta" class="text-xs font-mono text-slate-400">Checking share status...</p>
                 <div id="share-gate-pass-wrap" class="hidden space-y-1.5">
@@ -488,21 +488,21 @@
                 </div>
                 <p id="share-gate-error" class="hidden text-xs font-mono text-red-300 p-3 rounded-xl bg-red-500/10 border border-red-500/30"></p>
                 <button id="share-reveal-btn" type="button" disabled class="btn-accent-solid w-full py-3 px-4 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm transition">
-                    Reveal &amp; Permanently Destroy
+                    Decrypt &amp; View Note
                 </button>
             </div>
 
-            <!-- Burned / Decrypted Content Card -->
+            <!-- Decrypted Content Card -->
             <div id="share-reader-content" class="hidden glass-panel border border-accent-border rounded-2xl p-6 sm:p-8 space-y-4 relative overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-                    <span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/40 text-[10px] font-mono text-red-300">SERVER COPY DESTROYED • RAM ONLY</span>
+                    <span id="share-content-badge" class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/40 text-[10px] font-mono text-red-300">SERVER COPY DESTROYED • RAM ONLY</span>
                     <button id="share-wipe-close-btn" type="button" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">Close &amp; Wipe RAM</button>
                 </div>
                 <h2 id="share-view-title" class="text-2xl font-bold text-white tracking-tight"></h2>
                 <div id="share-view-meta" class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-slate-400"></div>
                 <div id="share-view-media" class="space-y-3"></div>
                 <div id="share-view-body" class="md-preview text-sm leading-relaxed"></div>
-                <p class="pt-3 border-t border-slate-800/80 text-[10px] font-mono text-slate-500">Screen Shield, print blocking, and anti-copy protections are active for this view-once note. Closing or refreshing permanently clears it.</p>
+                <p id="share-content-footer" class="pt-3 border-t border-slate-800/80 text-[10px] font-mono text-slate-500">Screen Shield, print blocking, and anti-copy protections are active for this encrypted note. Closing or refreshing wipes decrypted text from RAM.</p>
             </div>
 
             <!-- Error / Already Destroyed State -->
@@ -511,7 +511,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <h2 class="text-base font-bold text-white">Link Expired or Already Viewed</h2>
-                <p id="share-gone-reason" class="text-xs text-slate-400 max-w-sm mx-auto">This view-once encrypted note has already been burned, revoked by the sender, or expired.</p>
+                <p id="share-gone-reason" class="text-xs text-slate-400 max-w-sm mx-auto">This encrypted note has already been viewed, revoked by the sender, or expired.</p>
             </div>
         </div>
     </div>
@@ -1210,7 +1210,7 @@ Accept: application/json</pre>
                                     <button id="duplicate-entry-btn" title="Duplicate Entry" aria-label="Duplicate Entry" class="hidden sm:flex p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-white transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     </button>
-                                    <button id="share-entry-btn" title="Share Single Entry (Zero-Knowledge View-Once Link)" aria-label="Share Entry View-Once" class="p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-accent-text transition">
+                                    <button id="share-entry-btn" title="Share Single Entry (Zero-Knowledge Link)" aria-label="Share Entry" class="p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-accent-text transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                                     </button>
                                     <button id="copy-md-btn" title="Copy Entry as Markdown (auto-clear supported)" aria-label="Copy Markdown" class="hidden sm:flex p-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 border border-slate-800/90 text-slate-400 hover:text-white transition">
@@ -2168,7 +2168,7 @@ Accept: application/json</pre>
         </div>
     </div>
 
-    <!-- ==================== SHARE SINGLE ENTRY (VIEW-ONCE) MODAL ==================== -->
+    <!-- ==================== SHARE SINGLE ENTRY MODAL ==================== -->
     <div id="share-entry-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title" class="hidden fixed inset-0 z-[86] bg-black/82 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto glass-panel border border-accent-border rounded-2xl p-6 space-y-4 animate-modal-in">
             <div class="flex items-center justify-between gap-3">
@@ -2182,7 +2182,15 @@ Accept: application/json</pre>
             <form id="share-entry-form" class="space-y-3.5">
                 <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-xs text-slate-300 leading-relaxed">
                     Sharing: <strong id="share-target-title" class="text-white">—</strong>
-                    <span class="block text-[10px] font-mono text-slate-500 mt-1">Revision history &amp; entry lock PIN hashes are automatically stripped. Server ciphertext burns permanently after the first successful view.</span>
+                    <span id="share-modal-hint" class="block text-[10px] font-mono text-slate-500 mt-1">Revision history &amp; entry lock PIN hashes are automatically stripped. Server ciphertext burns permanently after the first successful view.</span>
+                </div>
+
+                <div>
+                    <label for="share-mode-select" class="block text-[10px] font-mono text-slate-400 uppercase mb-1">View Mode</label>
+                    <select id="share-mode-select" class="w-full bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:border-accent">
+                        <option value="once" selected>View Once (Burn after 1st read)</option>
+                        <option value="unlimited">Unlimited Views until expiry</option>
+                    </select>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2220,7 +2228,7 @@ Accept: application/json</pre>
 
             <!-- Generated Link Box -->
             <div id="share-result-box" class="hidden p-4 rounded-xl bg-obsidian-950 border border-accent-border space-y-2.5">
-                <p class="text-[11px] font-mono text-accent-text">View-Once Link Ready (Copy now — key is NOT stored on server):</p>
+                <p id="share-result-label" class="text-[11px] font-mono text-accent-text">View-Once Link Ready (Copy now — key is NOT stored on server):</p>
                 <input type="text" id="share-generated-url" readonly class="w-full px-3 py-2 rounded-lg bg-obsidian-900 border border-slate-700 text-[11px] font-mono text-white select-all">
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="copy-share-url-btn" class="px-3 py-1.5 rounded-lg bg-accent-soft border border-accent-border text-accent-text text-xs font-mono hover:opacity-90">Copy Link</button>
@@ -2231,7 +2239,7 @@ Accept: application/json</pre>
             <!-- Active Owner Shares (Revoke) -->
             <div class="pt-3 border-t border-slate-800/80 space-y-2">
                 <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Your Active Unviewed Shares</span>
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Your Active Shares</span>
                     <button type="button" id="refresh-shares-btn" class="text-[10px] font-mono text-accent-text hover:opacity-80">Refresh</button>
                 </div>
                 <div id="active-shares-list" class="space-y-1.5 max-h-36 overflow-y-auto text-[11px] font-mono">
@@ -2392,7 +2400,7 @@ Accept: application/json</pre>
             );
         }
 
-        async function encryptSharePayload(entryData, ownerUid, ttlMs, passcode = '') {
+        async function encryptSharePayload(entryData, ownerUid, ttlMs, passcode = '', viewOnce = true) {
             const shareId = bytesToHexLower(crypto.getRandomValues(new Uint8Array(16))); // 128-bit hex
             const shareKeyRaw = crypto.getRandomValues(new Uint8Array(32)); // 256-bit ephemeral URL fragment key
             const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -2414,6 +2422,7 @@ Accept: application/json</pre>
                 expiresAt: now + ttlMs
             };
             if (hasPasscode) docPayload.passSalt = bufToB64(passSalt);
+            if (!viewOnce) docPayload.viewOnce = false;
             return { shareId, shareKeyRaw, docPayload };
         }
 
@@ -3124,6 +3133,7 @@ Accept: application/json</pre>
         let antiCopyEnabled = !!prefs.antiCopyEnabled;
         let shareReaderActive = false;
         let shareViewerWatermark = false;
+        let activeShareIsViewOnce = true;
         let incomingShareParams = null;
         let pendingShareDoc = null;
         let suppressShieldTemporarily = false;
@@ -3644,7 +3654,7 @@ Accept: application/json</pre>
             wm.classList.toggle('hidden', !showWm);
             if (showWm) {
                 const label = shareReaderActive
-                    ? `VIEW-ONCE CONFIDENTIAL • ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
+                    ? `${activeShareIsViewOnce ? 'VIEW-ONCE' : 'TIME-LIMITED'} CONFIDENTIAL • ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`
                     : `AEGIS VAULT CONFIDENTIAL • ${new Date().toISOString().slice(0, 10)}`;
                 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="220"><text x="190" y="110" transform="rotate(-24 190 110)" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="13" letter-spacing="2">${escapeHtml(label)}</text></svg>`;
                 wm.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
@@ -6260,8 +6270,18 @@ ${closeScript}</body></html>`;
         });
 
         // ============================================================================
-        // 21. ZERO-KNOWLEDGE VIEW-ONCE SINGLE-ENTRY SHARING
+        // 21. ZERO-KNOWLEDGE SINGLE-ENTRY SHARING (VIEW-ONCE & TIME-LIMITED)
         // ============================================================================
+        function syncShareModeUI() {
+            const isOnce = $('share-mode-select').value !== 'unlimited';
+            $('share-modal-title').textContent = isOnce ? 'Share View-Once Encrypted Link' : 'Share Time-Limited Encrypted Link';
+            $('share-modal-hint').textContent = isOnce
+                ? 'Revision history & entry lock PIN hashes are automatically stripped. Server ciphertext burns permanently after the first successful view.'
+                : 'Revision history & entry lock PIN hashes are automatically stripped. Anyone with this link (plus optional passcode) can view it repeatedly until expiry or you revoke it.';
+            $('create-share-btn').textContent = isOnce ? 'Encrypt & Generate View-Once Link' : 'Encrypt & Generate Time-Limited Link';
+        }
+        $('share-mode-select').addEventListener('change', syncShareModeUI);
+
         async function refreshOwnerActiveShares() {
             const list = $('active-shares-list');
             if (!currentUser || !navigator.onLine || isDuressSession) {
@@ -6273,13 +6293,14 @@ ${closeScript}</body></html>`;
                 const qShares = query(collection(db, 'artifacts', appId, 'aegis_shares'), where('ownerUid', '==', currentUser.uid));
                 const snap = await getDocs(qShares);
                 list.innerHTML = '';
-                if (snap.empty) { list.innerHTML = `<p class="text-slate-500">No active unviewed shares.</p>`; return; }
+                if (snap.empty) { list.innerHTML = `<p class="text-slate-500">No active shares.</p>`; return; }
                 snap.docs.forEach(ds => {
                     const d = ds.data();
                     const expired = (d.expiresAt || 0) <= Date.now();
+                    const isOnce = d.viewOnce !== false;
                     const row = document.createElement('div');
                     row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg bg-obsidian-950 border border-slate-800';
-                    row.innerHTML = `<div class="min-w-0 truncate"><span class="text-slate-300">${ds.id.slice(0, 10)}…</span><span class="ml-2 ${expired ? 'text-red-400' : 'text-slate-500'}">${expired ? 'Expired' : 'Exp ' + new Date(d.expiresAt).toLocaleString()}</span>${d.hasPasscode ? ' <span class="text-amber-400">[PIN]</span>' : ''}</div><button type="button" class="px-2 py-0.5 rounded bg-red-500/15 border border-red-500/35 text-red-300 hover:bg-red-500/25 shrink-0">Revoke</button>`;
+                    row.innerHTML = `<div class="min-w-0 truncate"><span class="text-slate-300">${ds.id.slice(0, 10)}…</span><span class="ml-1.5 ${isOnce ? 'text-slate-400' : 'text-accent-text'}">${isOnce ? '[1x]' : '[∞]'}</span><span class="ml-2 ${expired ? 'text-red-400' : 'text-slate-500'}">${expired ? 'Expired' : 'Exp ' + new Date(d.expiresAt).toLocaleString()}</span>${d.hasPasscode ? ' <span class="text-amber-400">[PIN]</span>' : ''}</div><button type="button" class="px-2 py-0.5 rounded bg-red-500/15 border border-red-500/35 text-red-300 hover:bg-red-500/25 shrink-0">Revoke</button>`;
                     row.querySelector('button').onclick = async () => {
                         try {
                             await deleteDoc(doc(db, 'artifacts', appId, 'aegis_shares', ds.id));
@@ -6301,6 +6322,7 @@ ${closeScript}</body></html>`;
             $('share-passcode-input').value = '';
             $('share-result-box').classList.add('hidden');
             $('share-generated-url').value = '';
+            syncShareModeUI();
             $('share-entry-modal').classList.remove('hidden');
             if (!isDuressSession) refreshOwnerActiveShares();
         });
@@ -6310,18 +6332,19 @@ ${closeScript}</body></html>`;
             const url = $('share-generated-url').value;
             if (!url) return;
             await copyText(url, true);
-            showToast(autoClearClipboard ? "View-once link copied (auto-clears in 30s)." : "View-once link copied.", "success");
+            showToast(autoClearClipboard ? "Share link copied (auto-clears in 30s)." : "Share link copied.", "success");
         });
 
         $('share-entry-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!activeEntryId || !currentUser) return;
             if (isDuressSession) { showToast("Sharing is unavailable offline.", "warn"); return; }
-            if (!navigator.onLine) { showToast("Connect to the internet to create a view-once cloud link.", "error"); return; }
+            if (!navigator.onLine) { showToast("Connect to the internet to create an encrypted cloud link.", "error"); return; }
             if (location.protocol === 'file:') { showToast("Host on GitHub Pages / HTTPS so recipients can open share links.", "warn", null, 5000); }
 
+            const viewOnce = $('share-mode-select').value !== 'unlimited';
             const btn = $('create-share-btn');
-            btn.disabled = true; btn.textContent = 'Encrypting view-once payload...';
+            btn.disabled = true; btn.textContent = viewOnce ? 'Encrypting view-once payload...' : 'Encrypting time-limited payload...';
             try {
                 await flushPendingSave();
                 const includeMedia = $('share-include-media').checked;
@@ -6340,7 +6363,7 @@ ${closeScript}</body></html>`;
                     voiceNotes: includeMedia ? currentEntryVoiceNotes.map(v => ({ durationSec: v.durationSec, dataUrl: v.dataUrl })) : []
                 };
 
-                const { shareId, shareKeyRaw, docPayload } = await encryptSharePayload(sharePayload, currentUser.uid, ttlMs, passcode);
+                const { shareId, shareKeyRaw, docPayload } = await encryptSharePayload(sharePayload, currentUser.uid, ttlMs, passcode, viewOnce);
                 const approxBytes = enc.encode(JSON.stringify(docPayload)).length;
                 if (approxBytes > CRYPTO_PARAMS.SAFE_DOC_BYTES) {
                     throw new Error(`Shared payload (${formatBytes(approxBytes)}) exceeds 900 KB limit. Uncheck "Include photos & voice notes" to share text only.`);
@@ -6352,22 +6375,34 @@ ${closeScript}</body></html>`;
                 const baseUrl = location.origin === 'null' ? location.href.split('#')[0] : `${location.origin}${location.pathname}`;
                 const shareUrl = `${baseUrl}#share=${shareId}&k=${keyFrag}`;
                 $('share-generated-url').value = shareUrl;
-                $('share-result-note').textContent = passcode ? 'Passcode required — send it separately!' : 'Expires ' + new Date(docPayload.expiresAt).toLocaleString();
+                $('share-result-label').textContent = viewOnce
+                    ? 'View-Once Link Ready (Copy now — key is NOT stored on server):'
+                    : 'Time-Limited Link Ready (Unlimited views until expiry — key is NOT stored on server):';
+                $('share-result-note').textContent = passcode
+                    ? `Passcode required — send it separately! • Expires ${new Date(docPayload.expiresAt).toLocaleString()}`
+                    : `${viewOnce ? 'Burns after 1st read • ' : 'Unlimited views • '}Expires ${new Date(docPayload.expiresAt).toLocaleString()}`;
                 $('share-result-box').classList.remove('hidden');
                 $('share-passcode-input').value = '';
-                await appendAuditEvent('SHARE_CREATED', `${shareId.slice(0, 10)}${passcode ? ' (PIN)' : ''}`);
+                await appendAuditEvent('SHARE_CREATED', `${shareId.slice(0, 10)}${viewOnce ? '' : ' (multi)'}${passcode ? ' (PIN)' : ''}`);
                 refreshOwnerActiveShares();
-                showToast("View-once encrypted link created!", "success");
+                showToast(viewOnce ? "View-once encrypted link created!" : "Time-limited encrypted link created!", "success");
             } catch (err) {
                 showToast("Share failed: " + err.message, "error", null, 4500);
             } finally {
-                btn.disabled = false; btn.textContent = 'Encrypt & Generate View-Once Link';
+                btn.disabled = false; syncShareModeUI();
             }
         });
 
-        // Recipient View-Once Reader
+        // Recipient Encrypted Share Reader
         async function openIncomingShareReader(params) {
             shareReaderActive = true;
+            activeShareIsViewOnce = true;
+            $('share-reader-heading').textContent = 'Aegis Vault — Encrypted Note';
+            $('share-reader-sub').textContent = 'End-to-End Encrypted • Zero-Knowledge Share';
+            $('share-gate-notice').className = 'p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 leading-relaxed';
+            $('share-gate-notice').innerHTML = '<strong>Encrypted Share Link:</strong> Checking share status before decrypting locally in your browser.';
+            $('share-gate-meta').textContent = 'Checking share status...';
+            $('share-reveal-btn').textContent = 'Decrypt & View Note';
             $('lock-screen').classList.add('hidden');
             $('app-shell').classList.add('hidden');
             $('share-reader-screen').classList.remove('hidden');
@@ -6393,9 +6428,26 @@ ${closeScript}</body></html>`;
                     return;
                 }
                 pendingShareDoc = d;
-                $('share-gate-meta').textContent = `Expires ${new Date(d.expiresAt).toLocaleString()} • ${d.hasPasscode ? 'Passcode protected' : 'Key-protected'} • 1 view remaining`;
+                const isViewOnce = d.viewOnce !== false;
+                activeShareIsViewOnce = isViewOnce;
+                if (isViewOnce) {
+                    $('share-reader-heading').textContent = 'Aegis Vault — View-Once Note';
+                    $('share-reader-sub').textContent = 'End-to-End Encrypted • Burn After Reading';
+                    $('share-gate-notice').className = 'p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 leading-relaxed';
+                    $('share-gate-notice').innerHTML = '<strong>One-Time Self-Destructing Link:</strong> Clicking below decrypts this note locally in your browser using the key in the URL fragment (which Firebase never sees) and <strong>permanently deletes</strong> the encrypted copy from the server immediately after successful decryption.';
+                    $('share-gate-meta').textContent = `Expires ${new Date(d.expiresAt).toLocaleString()} • ${d.hasPasscode ? 'Passcode protected' : 'Key-protected'} • 1 view remaining`;
+                    $('share-reveal-btn').textContent = 'Reveal & Permanently Destroy';
+                } else {
+                    $('share-reader-heading').textContent = 'Aegis Vault — Time-Limited Note';
+                    $('share-reader-sub').textContent = 'End-to-End Encrypted • Unlimited Views Until Expiry';
+                    $('share-gate-notice').className = 'p-3.5 rounded-xl bg-accent-soft border border-accent-border text-xs text-slate-200 leading-relaxed';
+                    $('share-gate-notice').innerHTML = '<strong>Time-Limited Encrypted Link:</strong> Clicking below decrypts this note locally in your browser using the key in the URL fragment (which Firebase never sees). You can reopen or refresh this link until it expires or the sender revokes it.';
+                    $('share-gate-meta').textContent = `Expires ${new Date(d.expiresAt).toLocaleString()} • ${d.hasPasscode ? 'Passcode protected' : 'Key-protected'} • Unlimited views until expiry`;
+                    $('share-reveal-btn').textContent = 'Decrypt & View Note';
+                }
                 $('share-gate-pass-wrap').classList.toggle('hidden', !d.hasPasscode);
                 $('share-reveal-btn').disabled = false;
+                applyScreenShieldVisuals();
             } catch (err) {
                 $('share-reader-gate').classList.add('hidden');
                 $('share-gone-reason').textContent = 'Unable to load share (already viewed, expired, or offline).';
@@ -6405,6 +6457,9 @@ ${closeScript}</body></html>`;
 
         $('share-reveal-btn').addEventListener('click', async () => {
             if (!incomingShareParams || !pendingShareDoc) return;
+            const isViewOnce = pendingShareDoc.viewOnce !== false;
+            const expAt = pendingShareDoc.expiresAt;
+            activeShareIsViewOnce = isViewOnce;
             const errEl = $('share-gate-error');
             const btn = $('share-reveal-btn');
             errEl.classList.add('hidden');
@@ -6416,12 +6471,21 @@ ${closeScript}</body></html>`;
                 const data = await decryptSharePayload(pendingShareDoc, shareKeyRaw, passcode);
                 shareKeyRaw.fill(0);
 
-                // Burn server copy IMMEDIATELY after successful local decryption!
-                try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'aegis_shares', incomingShareParams.shareId));
-                } catch (_) {}
-                // Scrub URL fragment so refresh/bookmark cannot replay it
-                try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+                if (isViewOnce) {
+                    // Burn server copy IMMEDIATELY after successful local decryption!
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'aegis_shares', incomingShareParams.shareId));
+                    } catch (_) {}
+                    // Scrub URL fragment so refresh/bookmark cannot replay it
+                    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+                    $('share-content-badge').className = 'px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/40 text-[10px] font-mono text-red-300';
+                    $('share-content-badge').textContent = 'SERVER COPY DESTROYED • RAM ONLY';
+                    $('share-content-footer').textContent = 'Screen Shield, print blocking, and anti-copy protections are active for this view-once note. Closing or refreshing permanently clears it.';
+                } else {
+                    $('share-content-badge').className = 'px-2.5 py-1 rounded-full bg-accent-soft border border-accent-border text-[10px] font-mono text-accent-text';
+                    $('share-content-badge').textContent = `EXPIRES ${new Date(expAt).toLocaleString()} • RAM ONLY`;
+                    $('share-content-footer').textContent = 'Screen Shield, print blocking, and anti-copy protections are active. This link remains viewable until expiry or sender revocation.';
+                }
 
                 incomingShareParams = null;
                 pendingShareDoc = null;
@@ -6457,13 +6521,14 @@ ${closeScript}</body></html>`;
                 errEl.textContent = 'Decryption failed — check the share passcode or confirm the full link URL was copied.';
                 errEl.classList.remove('hidden');
             } finally {
-                btn.disabled = false; btn.textContent = 'Reveal & Permanently Destroy';
+                btn.disabled = false; btn.textContent = isViewOnce ? 'Reveal & Permanently Destroy' : 'Decrypt & View Note';
             }
         });
 
         function closeShareReader() {
             shareReaderActive = false;
             shareViewerWatermark = false;
+            activeShareIsViewOnce = true;
             incomingShareParams = null;
             pendingShareDoc = null;
             $('share-view-title').textContent = '';
@@ -6629,7 +6694,7 @@ ${closeScript}</body></html>`;
         document.addEventListener('copy', (e) => {
             if (shareReaderActive && e.target.closest('#share-reader-content')) {
                 e.preventDefault();
-                showToast("Copying disabled on view-once note.", "warn", null, 1800);
+                showToast("Copying disabled on shared note.", "warn", null, 1800);
             }
         });
         document.addEventListener('visibilitychange', () => {
